@@ -14,6 +14,10 @@ client/.env
 
 # Build outputs
 client/dist/
+android-webview/.gradle/
+android-webview/build/
+android-webview/app/build/
+android-webview/local.properties
 
 # Logs
 *.log

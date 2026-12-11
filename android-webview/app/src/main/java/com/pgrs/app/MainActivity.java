@@ -30,7 +30,9 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
-    private final String APP_URL = "https://ai-public-grievance-portal.onrender.com"; // Production URL
+    // TODO: Replace with your deployed Render Static Site URL before building the APK
+    private static final String PRODUCTION_FRONTEND_URL = "https://<your-frontend-service>.onrender.com";
+    private final String APP_URL = PRODUCTION_FRONTEND_URL;
     
     private ValueCallback<Uri[]> mUploadMessage;
     private final static int FILECHOOSER_RESULTCODE = 1;

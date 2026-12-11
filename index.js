@@ -123,17 +123,15 @@ const startServer = async () => {
             res.json({ status: 'UP', database: mongoose.connection.readyState === 1 ? 'CONNECTED' : 'DISCONNECTED' });
         });
 
-        // Production Serving
-        if (process.env.NODE_ENV === 'production' && process.env.SERVE_CLIENT === 'true') {
+        // Production Serving (only serve client/dist when SERVE_CLIENT === 'true')
+        if (process.env.SERVE_CLIENT === 'true') {
             app.use(express.static(path.join(__dirname, 'client/dist')));
             // Use a native RegExp to avoid path-to-regexp string parsing issues in Express 5
             app.get(/^(?!\/api).+/, (req, res) => {
                 res.sendFile(path.join(__dirname, 'client/dist/index.html'));
             });
-        } else if (process.env.NODE_ENV === 'production') {
-            app.get('/', (req, res) => res.json({ status: 'API running' }));
         } else {
-            app.get('/', (req, res) => res.send('AI Public Grievance API is running (Universal)'));
+            app.get('/', (req, res) => res.json({ status: 'API running' }));
         }
 
         // Global Error Handler
