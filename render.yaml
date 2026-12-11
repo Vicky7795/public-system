@@ -1,10 +1,11 @@
 services:
   - type: web
-    name: ai-public-grievance-portal
-    env: node
+    name: pgrs-backend
+    runtime: node
     plan: free
-    buildCommand: npm run build
+    buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -16,7 +17,32 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+
+  - type: web
+    name: pgrs-frontend
+    runtime: static
+    buildCommand: cd client && npm install && npm run build
+    staticPublishPath: client/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false
-      - key: VITE_API_URL
-        value: ""

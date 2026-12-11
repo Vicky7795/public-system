@@ -9,6 +9,8 @@ __pycache__/
 # Environment variables (SECURITY!)
 .env
 .env.local
+server/.env
+client/.env
 
 # Build outputs
 client/dist/

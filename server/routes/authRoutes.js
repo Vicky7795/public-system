@@ -418,7 +418,7 @@ router.post('/forgot-password', async (req, res) => {
         await user.save();
 
         // Build reset URL
-        const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+        const clientUrl = (process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
         const resetUrl = `${clientUrl}/officer/reset-password?token=${token}`;
 
         // Send email

@@ -1,61 +1,98 @@
-# AI Public Grievance Auto-Classification System
+# AI Public Grievance Auto-Classification System (PGRS)
 
-A modern system to handle public grievances using AI for auto-classification and priority detection.
+A full-stack public grievance portal with AI-powered complaint classification, SLA monitoring, and real-time updates via Socket.io.
 
-## Prerequisites
+## Architecture (Split Free-Tier Deployment)
 
+To avoid Render's free web-service sleep screen when visitors open the app, the project is split into two free Render services (configured in `render.yaml`):
+
+- **Static Frontend (`pgrs-frontend`)**: React + Vite SPA deployed as a Render **Static Site** (always on, never sleeps), with a rewrite rule (`/* -> /index.html`) for client-side routing (`BrowserRouter`).
+- **Backend API (`pgrs-backend`)**: Express 5 + Mongoose 9 + Socket.io API deployed as a Render **Free Web Service**, kept warm with an external `/health` monitor.
+
+---
+
+## Local Development
+
+### Prerequisites
 - **Node.js** (v18 or higher)
-- **Python** (v3.9 or higher)
-- **MongoDB** (Running locally on `mongodb://127.0.0.1:27017/pgrs`)
+- **MongoDB** (local instance or MongoDB Atlas connection string)
 
-## Quick Start
+### Setup
+1. Install root (backend) and client dependencies:
+   ```bash
+   npm install
+   npm install --prefix client
+   ```
+2. Configure environment variables:
+   - Copy `server/.env.example` to `server/.env` and fill in `MONGODB_URI`, `JWT_SECRET`, etc.
+   - Copy `client/.env.example` to `client/.env` (optional in local dev since Vite proxies `/api` and `/socket.io` to `http://127.0.0.1:5000`, or set `VITE_API_URL=http://localhost:5000` and `VITE_GOOGLE_CLIENT_ID`).
+3. Start both frontend and backend concurrently from the repo root:
+   ```bash
+   npm run dev
+   ```
+   - **Frontend (Vite):** `http://localhost:3000`
+   - **Backend API & Socket.io:** `http://localhost:5000`
+   - **Health Check:** `http://localhost:5000/health`
 
-The easiest way to run the entire project is using the `start.py` script in the root directory.
+---
 
-1.  **Start Services:**
-    ```bash
-    python start.py
-    ```
-    This script will:
-    - Start the AI Classification Service (Python/Flask)
-    - Start the Backend API (Node.js/Express)
-    - Start the Frontend Dashboard (React/Vite)
+## Deployment on Render (Free Plan Only)
 
-2.  **Access the Application:**
-    - **Frontend:** [http://localhost:5173](http://localhost:5173)
-    - **Backend API:** [http://localhost:5000](http://localhost:5000)
-    - **AI Model API:** [http://localhost:8000](http://localhost:8000)
+### 1. Deploy via Blueprint (`render.yaml`)
+1. Push this repository to GitHub.
+2. In the Render Dashboard, click **New +** → **Blueprint** and connect your repository.
+3. Render will detect `render.yaml` and create two free services:
+   - `pgrs-backend` (Node Web Service, `plan: free`, `buildCommand: npm install`, `startCommand: npm start`)
+   - `pgrs-frontend` (Static Site, `buildCommand: cd client && npm install && npm run build`, `staticPublishPath: client/dist`)
 
-### Accessing from Other Devices (LAN)
+*(Alternatively, create the two services manually in Render using the same commands and publish path.)*
 
-To access the dashboard from a phone or another laptop on the same Wi-Fi:
-1.  Find your computer's IP address (Run `ipconfig` on Windows).
-2.  Use the IP address instead of `localhost` in your browser:
-    - **Frontend:** `http://<YOUR_IP>:5173`
-    - **Example:** `http://192.168.1.5:5173`
+### 2. Required Environment Variables
 
-## Manual Setup (If `start.py` fails)
+#### Backend (`pgrs-backend`)
+| Variable | Required | Description |
+| --- | --- | --- |
+| `NODE_ENV` | Yes | `production` (set in `render.yaml`) |
+| `NODE_OPTIONS` | Yes | `--max-old-space-size=460` (set in `render.yaml` for free tier RAM) |
+| `MONGODB_URI` | Yes | MongoDB Atlas connection string |
+| `JWT_SECRET` | Yes | Secret key for signing JWT auth tokens |
+| `FRONTEND_URL` | Yes | Exact URL of `pgrs-frontend` (e.g. `https://pgrs-frontend.onrender.com`, no trailing slash) for CORS and password-reset links |
+| `ADMIN_EMAIL` | Recommended | Email for auto-creating the initial Admin account if none exists |
+| `ADMIN_PASSWORD` | Recommended | Password for the initial Admin account (never logged) |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth Client ID (required if Google Sign-In is enabled) |
+| `OPENAI_API_KEY` | Optional | OpenAI API key for AI complaint routing |
+| `DEEPSEEK_API_KEY` | Optional | DeepSeek API key for AI complaint routing |
+| `EMAIL_USER` | Optional | Gmail address for sending password reset emails |
+| `EMAIL_PASS` | Optional | Gmail App Password for `EMAIL_USER` |
+| `SERVE_CLIENT` | No | Leave unset (only set `'true'` for monolithic single-service deploys) |
 
-### 1. AI Service
-```bash
-cd ai-model
-# Create and activate virtual environment (optional but recommended)
-python -m venv .venv
-.venv\Scripts\activate  # Windows
-pip install -r requirements.txt
-python app.py
-```
+#### Frontend (`pgrs-frontend`)
+| Variable | Required | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | Yes | Exact URL of `pgrs-backend` (e.g. `https://pgrs-backend.onrender.com`, **no trailing slash**) |
+| `VITE_GOOGLE_CLIENT_ID` | Optional | Google OAuth Client ID for citizen Google Sign-In |
 
-### 2. Backend Server
-```bash
-cd server
-npm install
-npm run dev
-```
+> **Note:** After updating `VITE_*` variables on a Render Static Site, trigger a manual redeploy of `pgrs-frontend` so Vite bakes the updated values into `client/dist`.
 
-### 3. Frontend Client
-```bash
-cd client
-npm install
-npm run dev
-```
+### 3. Google OAuth Configuration
+If using Google Sign-In:
+1. Open **Google Cloud Console** → **APIs & Services** → **Credentials**.
+2. Edit your OAuth 2.0 Client ID.
+3. Add your Render Static Site URL (e.g. `https://pgrs-frontend.onrender.com`) to **Authorized JavaScript origins**.
+
+---
+
+## Keeping the free backend awake
+
+Render free Web Services spin down after 15 minutes of inactivity. To prevent cold starts on the API:
+
+1. Create a free account on **UptimeRobot** (or **cron-job.org**).
+2. Add an **HTTP(s)** monitor pointing to your backend's health endpoint:
+   ```text
+   https://<backend>.onrender.com/health
+   ```
+3. Set the monitoring interval to **5 minutes** (must be under 15 minutes).
+4. Verify `/health` responds with HTTP `200`:
+   ```json
+   {"status":"UP","database":"CONNECTED"}
+   ```

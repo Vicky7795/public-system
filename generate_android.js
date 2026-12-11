@@ -111,7 +111,9 @@ import android.content.Context;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
-    private final String APP_URL = "http://10.0.2.2:3000"; // Use 10.0.2.2 for Android Emulator to access localhost, or your production URL
+    // TODO: Replace with your deployed Render Static Site URL before building the APK
+    private static final String PRODUCTION_FRONTEND_URL = "https://<your-frontend-service>.onrender.com";
+    private final String APP_URL = PRODUCTION_FRONTEND_URL;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

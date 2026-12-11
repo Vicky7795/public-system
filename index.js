@@ -29,10 +29,22 @@ const bcrypt = require('bcryptjs');
 
 // 4. Middlewares
 const cors = require('cors');
+const allowedOrigins = process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map((u) => u.trim().replace(/\/+$/, '')).filter(Boolean)
+    : null;
+const localhostOriginRegex = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
 app.use(cors({
     origin: (origin, callback) => {
-        // Allow all origins in production, but we can restrict it if needed
-        callback(null, true);
+        if (!origin) return callback(null, true);
+        if (!allowedOrigins) {
+            return callback(null, true);
+        }
+        const normalizedOrigin = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes(normalizedOrigin) || localhostOriginRegex.test(normalizedOrigin)) {
+            return callback(null, true);
+        }
+        return callback(null, false);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -52,7 +64,7 @@ app.use(express.json({ limit: '10mb' }));
 const startServer = async () => {
     try {
         console.log('🚀 DEPLOYMENT SIGNATURE: v2.0-SPLAT-FIX');
-        console.log('🔄 Connecting to MongoDB:', MONGODB_URI);
+        console.log('🔄 Connecting to MongoDB...');
         
         mongoose.connection.on('connected', () => console.log('✅ Mongoose connected to DB'));
         mongoose.connection.on('error', (err) => console.error('❌ Mongoose error:', err));
@@ -78,15 +90,21 @@ const startServer = async () => {
         const seedAdmin = async () => {
             const admin = await User.findOne({ role: 'Admin' });
             if (!admin) {
+                const adminEmail = process.env.ADMIN_EMAIL;
+                const adminPassword = process.env.ADMIN_PASSWORD;
+                if (!adminEmail || !adminPassword) {
+                    console.warn('⚠️ No Admin found and ADMIN_EMAIL / ADMIN_PASSWORD not set. Skipping default admin creation.');
+                    return;
+                }
                 console.log('👤 No Admin found. Creating default admin...');
                 await User.create({
                     name: 'System Administrator',
-                    email: 'admin@gov.in',
-                    password: bcrypt.hashSync('Admin@Secure123', 10),
+                    email: adminEmail.toLowerCase().trim(),
+                    password: bcrypt.hashSync(adminPassword, 10),
                     role: 'Admin',
                     phone: '0000000000'
                 });
-                console.log('✅ Default Admin created: admin@gov.in / Admin@Secure123');
+                console.log(`✅ Default Admin created: ${adminEmail.toLowerCase().trim()}`);
             }
         };
 
@@ -106,12 +124,14 @@ const startServer = async () => {
         });
 
         // Production Serving
-        if (process.env.NODE_ENV === 'production') {
+        if (process.env.NODE_ENV === 'production' && process.env.SERVE_CLIENT === 'true') {
             app.use(express.static(path.join(__dirname, 'client/dist')));
             // Use a native RegExp to avoid path-to-regexp string parsing issues in Express 5
             app.get(/^(?!\/api).+/, (req, res) => {
                 res.sendFile(path.join(__dirname, 'client/dist/index.html'));
             });
+        } else if (process.env.NODE_ENV === 'production') {
+            app.get('/', (req, res) => res.json({ status: 'API running' }));
         } else {
             app.get('/', (req, res) => res.send('AI Public Grievance API is running (Universal)'));
         }

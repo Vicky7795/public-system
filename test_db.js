@@ -4,7 +4,7 @@ require('dotenv').config({ path: path.join(__dirname, 'server', '.env') });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-console.log('Connecting to:', MONGODB_URI);
+console.log('Connecting to MongoDB...');
 
 mongoose.connect(MONGODB_URI)
     .then(async () => {
