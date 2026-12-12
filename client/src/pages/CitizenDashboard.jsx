@@ -23,16 +23,15 @@ const CitizenDashboard = () => {
 
     let user = null;
     try { user = JSON.parse(localStorage.getItem('user')); } catch { user = null; }
+    const token = localStorage.getItem('token');
+    const isAuthorized = Boolean(token && user?.role === 'Citizen');
     const navigate = useNavigate();
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        let currentRole = null;
-        try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
-        if (!token || currentRole !== 'Citizen') {
+        if (!isAuthorized) {
             navigate('/citizen/login', { replace: true });
         }
-    }, [navigate]);
+    }, [isAuthorized, navigate]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -89,6 +88,7 @@ const CitizenDashboard = () => {
         setCurrentPage(1);
     };
 
+    if (!isAuthorized) return null;
     if (loading) return <DashboardSkeleton cards={4} rows={5} />;
 
     return (

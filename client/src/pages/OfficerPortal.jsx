@@ -48,9 +48,9 @@ const OfficerPortal = () => {
         try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
 
         if (token) {
-            if (currentRole === 'Officer') navigate('/officer');
-            else if (currentRole === 'Admin') navigate('/admin');
-            else navigate('/dashboard');
+            if (currentRole === 'Officer') navigate('/officer', { replace: true });
+            else if (currentRole === 'Admin') navigate('/admin', { replace: true });
+            else navigate('/dashboard', { replace: true });
         }
     }, [navigate]);
 
@@ -66,7 +66,7 @@ const OfficerPortal = () => {
             toast.success('Registration Successful');
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            setTimeout(() => navigate('/officer'), 1000);
+            setTimeout(() => navigate('/officer', { replace: true }), 1000);
         } catch (err) {
             setError(err.response?.data?.message || 'Internal Server Error');
         } finally {
@@ -85,7 +85,7 @@ const OfficerPortal = () => {
             toast.success('Admin Created');
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            setTimeout(() => navigate('/admin'), 1000);
+            setTimeout(() => navigate('/admin', { replace: true }), 1000);
         } catch (err) {
             setError(err.response?.data?.message || 'Registration failed');
         } finally {
@@ -109,8 +109,8 @@ const OfficerPortal = () => {
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
 
-            if (data.user.role === 'Officer') navigate('/officer');
-            else if (data.user.role === 'Admin') navigate('/admin');
+            if (data.user.role === 'Officer') navigate('/officer', { replace: true });
+            else if (data.user.role === 'Admin') navigate('/admin', { replace: true });
         } catch (err) {
             if (!err.response) {
                 setError(t('common.auth.login_error_server'));

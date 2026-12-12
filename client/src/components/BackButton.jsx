@@ -5,30 +5,52 @@ import { ArrowLeft } from 'lucide-react';
 
 /**
  * Universal Back Button component for the AI Public Grievance System.
- * Handles browser history navigation with a smart fallback mechanism.
+ * Uses React Router's history index (`window.history.state?.idx > 0`) when available,
+ * supports an explicit `to` destination, and falls back by role and route.
  */
-const BackButton = ({ fallbackPath, className = '' }) => {
+const BackButton = ({ to, fallbackPath, className = '' }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
 
+    const getFallbackRoute = () => {
+        if (fallbackPath) return fallbackPath;
+
+        const token = localStorage.getItem('token');
+        let role = null;
+        try {
+            role = JSON.parse(localStorage.getItem('user'))?.role;
+        } catch {
+            role = null;
+        }
+
+        if (token && role === 'Citizen') return '/dashboard';
+        if (token && role === 'Officer') return '/officer';
+        if (token && role === 'Admin') return '/admin';
+
+        const path = location.pathname;
+        if (path.startsWith('/officer/forgot-password') || path.startsWith('/officer/reset-password')) {
+            return '/officer/login';
+        }
+        if (path.startsWith('/citizen/forgot-password') || path.startsWith('/citizen/reset-password')) {
+            return '/citizen/login';
+        }
+        return '/';
+    };
+
     const handleBack = () => {
-        const hasHistory = window.history.length > 1 && location.key !== 'default';
+        if (to) {
+            navigate(to);
+            return;
+        }
+
+        const idx = window.history.state?.idx;
+        const hasHistory = typeof idx === 'number' ? idx > 0 : (window.history.length > 1 && location.key !== 'default');
 
         if (hasHistory) {
             navigate(-1);
-        } else if (fallbackPath) {
-            navigate(fallbackPath);
         } else {
-            try {
-                const user = JSON.parse(localStorage.getItem('user'));
-                if (user?.role === 'Citizen') navigate('/dashboard');
-                else if (user?.role === 'Officer') navigate('/officer');
-                else if (user?.role === 'Admin') navigate('/admin');
-                else navigate('/');
-            } catch {
-                navigate('/');
-            }
+            navigate(getFallbackRoute(), { replace: true });
         }
     };
 
@@ -36,7 +58,7 @@ const BackButton = ({ fallbackPath, className = '' }) => {
         <button
             type="button"
             onClick={handleBack}
-            className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-[#1E3A8A] bg-white border border-slate-200 rounded-xl hover:border-slate-300 shadow-sm active:scale-[0.99] transition-all group ${className}`}
+            className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-[#1E3A8A] bg-white border border-slate-200 rounded-xl hover:border-slate-300 shadow-sm active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2 transition-all group ${className}`}
             aria-label={t('common.nav.back', 'Back')}
         >
             <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform duration-200" aria-hidden="true" />

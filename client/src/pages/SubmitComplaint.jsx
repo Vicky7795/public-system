@@ -27,9 +27,20 @@ const SubmitComplaint = () => {
     const [categoriesLoading, setCategoriesLoading] = useState(true);
     const [categoriesError, setCategoriesError] = useState('');
 
+    const token = localStorage.getItem('token');
+    let currentRole = null;
+    try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
+    const isAuthorized = Boolean(token && currentRole === 'Citizen');
+
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        if (!token) navigate('/citizen/login', { replace: true });
+        if (!token) {
+            navigate('/citizen/login', { replace: true });
+            return;
+        }
+        if (currentRole && currentRole !== 'Citizen') {
+            navigate(currentRole === 'Officer' ? '/officer' : currentRole === 'Admin' ? '/admin' : '/citizen/login', { replace: true });
+            return;
+        }
 
         const fetchCategories = async () => {
             setCategoriesLoading(true);
@@ -52,7 +63,9 @@ const SubmitComplaint = () => {
             }
         };
         fetchCategories();
-    }, [navigate, i18n.language]);
+    }, [navigate, i18n.language, token, currentRole]);
+
+    if (!isAuthorized) return null;
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
@@ -181,7 +194,7 @@ const SubmitComplaint = () => {
 
                         <div className="flex flex-col sm:flex-row gap-3">
                             <Button
-                                onClick={() => navigate('/dashboard')}
+                                onClick={() => navigate('/dashboard', { replace: true })}
                                 className="flex-1"
                                 size="lg"
                             >

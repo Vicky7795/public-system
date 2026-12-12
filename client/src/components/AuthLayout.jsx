@@ -9,6 +9,7 @@ const AuthLayout = ({
     title,
     subtitle,
     maxWidth = 'max-w-md',
+    backTo,
     fallbackPath = '/',
     icon,
     sidePanel,
@@ -22,7 +23,7 @@ const AuthLayout = ({
                 <div className="tricolor-bar" aria-hidden="true" />
                 <div className="container mx-auto px-4 sm:px-6 max-w-7xl py-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                        <BackButton fallbackPath={fallbackPath} className="!mb-0" />
+                        <BackButton to={backTo} fallbackPath={fallbackPath} className="!mb-0" />
                         <Link to="/" className="hidden sm:flex items-center gap-2.5 min-w-0">
                             <img src="/logo.png" alt={t('common.branding.government')} className="h-8 w-8 object-contain shrink-0" />
                             <div className="min-w-0">

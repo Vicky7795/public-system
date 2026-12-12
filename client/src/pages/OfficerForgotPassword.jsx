@@ -195,6 +195,7 @@ const OfficerForgotPassword = () => {
         <AuthLayout
             title={stepTitle}
             subtitle={t('officer_auth.recovery_subtitle', 'Officer & Admin Account Reset')}
+            backTo="/officer/login"
             fallbackPath="/officer/login"
             maxWidth="max-w-md"
         >

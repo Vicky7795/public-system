@@ -27,8 +27,8 @@ const Navbar = () => {
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        setIsMenuOpen(false);
-        navigate('/');
+        setOpenPath(null);
+        navigate('/', { replace: true });
     };
 
     const dashboardLink =

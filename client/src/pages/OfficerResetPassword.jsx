@@ -57,7 +57,7 @@ const OfficerResetPassword = () => {
         try {
             await api.post('/auth/reset-password', { token, newPassword: form.newPassword });
             setSuccess(true);
-            setTimeout(() => navigate('/officer/login'), 4000);
+            setTimeout(() => navigate('/officer/login', { replace: true }), 4000);
         } catch (err) {
             setError(err.response?.data?.message || 'Something went wrong. Please try again.');
         } finally {
@@ -69,6 +69,7 @@ const OfficerResetPassword = () => {
         <AuthLayout
             title={t('officer_auth.new_pwd_title', 'Set New Password')}
             subtitle={t('officer_auth.recovery_subtitle', 'Officer & Admin Account Reset')}
+            backTo="/officer/login"
             fallbackPath="/officer/login"
             maxWidth="max-w-md"
         >

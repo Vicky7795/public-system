@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
@@ -29,6 +29,17 @@ const CitizenRegister = () => {
     const [error, setError] = useState('');
     const phoneId = useId();
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        let currentRole = null;
+        try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
+        if (token) {
+            if (currentRole === 'Officer') navigate('/officer', { replace: true });
+            else if (currentRole === 'Admin') navigate('/admin', { replace: true });
+            else navigate('/dashboard', { replace: true });
+        }
+    }, [navigate]);
 
     const strength = getPasswordStrength(formData.password);
 
@@ -62,7 +73,7 @@ const CitizenRegister = () => {
             const { data } = await api.post('/auth/register', formData);
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (err) {
             if (!err.response) {
                 setError(t('common.auth.login_error_server'));
@@ -81,7 +92,7 @@ const CitizenRegister = () => {
             const { data } = await api.post('/auth/google', { credential: response.credential });
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (err) {
             setError(err.response?.data?.message || t('common.auth.google_reg_failed'));
         } finally {

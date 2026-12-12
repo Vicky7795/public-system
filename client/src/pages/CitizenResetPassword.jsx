@@ -56,7 +56,7 @@ const CitizenResetPassword = () => {
         try {
             await api.post('/auth/reset-password', { token, newPassword: form.newPassword });
             setSuccess(true);
-            setTimeout(() => navigate('/citizen/login'), 3500);
+            setTimeout(() => navigate('/citizen/login', { replace: true }), 3500);
         } catch (err) {
             setError(err.response?.data?.message || t('common.auth.reset_failed'));
         } finally {
@@ -70,6 +70,7 @@ const CitizenResetPassword = () => {
         <AuthLayout
             title={t('common.auth.reset_password')}
             subtitle={t('common.auth.set_new_password_subtitle', 'Choose a new password for your Citizen account.')}
+            backTo="/citizen/login"
             fallbackPath="/citizen/login"
             maxWidth="max-w-md"
         >

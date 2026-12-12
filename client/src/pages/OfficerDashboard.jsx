@@ -32,16 +32,15 @@ const OfficerDashboard = () => {
 
     let user = null;
     try { user = JSON.parse(localStorage.getItem('user')); } catch { user = null; }
+    const token = localStorage.getItem('token');
+    const isAuthorized = Boolean(token && user?.role === 'Officer');
     const navigate = useNavigate();
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
-        let currentRole = null;
-        try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
-        if (!token || currentRole !== 'Officer') {
+        if (!isAuthorized) {
             navigate('/officer/login', { replace: true });
         }
-    }, [navigate]);
+    }, [isAuthorized, navigate]);
 
     const fetchData = useCallback(async () => {
         try {
@@ -216,6 +215,7 @@ const OfficerDashboard = () => {
         };
     };
 
+    if (!isAuthorized) return null;
     if (loading) return <DashboardSkeleton cards={3} rows={5} />;
 
     const baseList = view === 'mine' ? complaints : pool;

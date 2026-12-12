@@ -64,14 +64,16 @@ const AdminDashboard = () => {
         setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
     }, []);
 
+    let authUser = null;
+    try { authUser = JSON.parse(localStorage.getItem('user')); } catch { authUser = null; }
+    const authToken = localStorage.getItem('token');
+    const isAuthorized = Boolean(authToken && authUser?.role === 'Admin');
+
     useEffect(() => {
-        let user = null;
-        try { user = JSON.parse(localStorage.getItem('user')); } catch { user = null; }
-        const token = localStorage.getItem('token');
-        if (!token || user?.role !== 'Admin') {
-            navigate('/officer/login');
+        if (!isAuthorized) {
+            navigate('/officer/login', { replace: true });
         }
-    }, [navigate]);
+    }, [isAuthorized, navigate]);
 
     const fetchAll = useCallback(async () => {
         try {
@@ -322,9 +324,10 @@ const AdminDashboard = () => {
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        navigate('/');
+        navigate('/', { replace: true });
     };
 
+    if (!isAuthorized) return null;
     if (loading) return <DashboardSkeleton cards={4} rows={6} />;
 
     const navItems = [

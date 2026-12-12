@@ -24,9 +24,9 @@ const CitizenLogin = () => {
         try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
 
         if (token) {
-            if (currentRole === 'Officer') navigate('/officer');
-            else if (currentRole === 'Admin') navigate('/admin');
-            else navigate('/dashboard');
+            if (currentRole === 'Officer') navigate('/officer', { replace: true });
+            else if (currentRole === 'Admin') navigate('/admin', { replace: true });
+            else navigate('/dashboard', { replace: true });
         }
     }, [navigate]);
 
@@ -51,7 +51,7 @@ const CitizenLogin = () => {
             const { data } = await api.post('/auth/citizen/login', formData);
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
         } catch (err) {
             if (!err.response) {
                 setError(t('common.auth.login_error_server'));
@@ -74,7 +74,7 @@ const CitizenLogin = () => {
             localStorage.setItem('user', JSON.stringify(data.user));
 
             if (data.user && data.user.role === 'Citizen') {
-                navigate('/dashboard');
+                navigate('/dashboard', { replace: true });
             } else if (data.user?.role === 'Admin' || data.user?.role === 'Officer') {
                 setError(t('common.auth.login_error_official'));
                 localStorage.removeItem('token');

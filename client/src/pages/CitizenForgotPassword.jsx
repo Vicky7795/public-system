@@ -55,6 +55,7 @@ const CitizenForgotPassword = () => {
         <AuthLayout
             title={t('common.auth.reset_password')}
             subtitle={t('common.auth.forgot_email_subtitle', 'Enter your registered email address to receive a password reset link.')}
+            backTo="/citizen/login"
             fallbackPath="/citizen/login"
             maxWidth="max-w-md"
         >

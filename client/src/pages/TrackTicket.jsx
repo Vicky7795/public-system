@@ -122,7 +122,7 @@ const TrackTicket = () => {
     return (
         <main className="flex-1 bg-slate-50 py-8 pb-16 px-4 sm:px-6">
             <div className="w-full max-w-2xl mx-auto space-y-6">
-                <BackButton fallbackPath="/dashboard" className="!mb-0" />
+                <BackButton className="!mb-0" />
 
                 {/* Search Card */}
                 <Card accentTop>
