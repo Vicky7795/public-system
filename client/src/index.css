@@ -100,8 +100,8 @@ body {
     90deg,
     var(--color-saffron-strip) 0%,
     var(--color-saffron-strip) 33.33%,
-    #ffffff 33.33%,
-    #ffffff 66.66%,
+    #e2e8f0 33.33%,
+    #e2e8f0 66.66%,
     var(--color-india-green-strip) 66.66%,
     var(--color-india-green-strip) 100%
   );

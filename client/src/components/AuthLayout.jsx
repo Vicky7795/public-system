@@ -47,11 +47,13 @@ const AuthLayout = ({
                     <div className={sidePanel ? 'lg:col-span-7 w-full' : 'w-full'}>
                         {/* Mobile Emblem Header (when no sidePanel or below lg) */}
                         <div className={`text-center mb-6 ${sidePanel ? 'lg:hidden' : ''}`}>
-                            <img
-                                src="/logo.png"
-                                alt={t('common.branding.government')}
-                                className="h-14 w-14 mx-auto mb-3 object-contain"
-                            />
+                            <div className="inline-flex p-2 bg-white rounded-2xl border border-slate-200 shadow-sm mb-3">
+                                <img
+                                    src="/logo.png"
+                                    alt={t('common.branding.government')}
+                                    className="h-12 w-12 object-contain"
+                                />
+                            </div>
                             <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">
                                 {t('common.branding.government')}
                             </p>
