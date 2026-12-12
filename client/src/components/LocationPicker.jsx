@@ -349,19 +349,19 @@ const LocationPicker = ({ onLocationSelect, initialLocation }) => {
 
             <button
                 type="button" onClick={startDetection}
-                className="w-full flex items-center justify-center gap-3 bg-[#1D4ED8] text-white py-4 rounded-xl font-bold text-sm hover:bg-[#1e40af] transition-all shadow-md shadow-blue-200 group active:scale-[0.98]"
+                className="w-full min-h-[48px] flex items-center justify-center gap-3 bg-[#1E3A8A] text-white py-3.5 px-4 rounded-xl font-semibold text-sm hover:bg-[#1D4ED8] transition-all shadow-sm active:scale-[0.99]"
             >
-                <Crosshair size={20} className="group-hover:animate-ping" />
+                <Crosshair size={18} aria-hidden="true" />
                 Detect My Precise Location
             </button>
 
             {isMobile() && (
-                <p className="text-center text-[11px] text-emerald-600 font-bold flex items-center justify-center gap-1.5">
-                    <Smartphone size={13} /> Ensure GPS / Precise Location is ON in settings
+                <p className="text-center text-xs text-emerald-700 font-semibold flex items-center justify-center gap-1.5">
+                    <Smartphone size={14} aria-hidden="true" /> Ensure GPS / Precise Location is ON in settings
                 </p>
             )}
 
-            <p className="text-center text-[11px] text-slate-400 font-semibold uppercase tracking-widest">
+            <p className="text-center text-xs text-slate-500 font-semibold uppercase tracking-wider">
                 — OR SEARCH / PIN MANUALLY BELOW —
             </p>
         </div>
@@ -369,22 +369,22 @@ const LocationPicker = ({ onLocationSelect, initialLocation }) => {
 
     /* ── PERMISSION DENIED ── */
     if (phase === 'denied') return (
-        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center space-y-4">
-            <ShieldAlert size={48} className="text-red-400 mx-auto" />
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 sm:p-8 text-center space-y-4">
+            <ShieldAlert size={44} className="text-red-600 mx-auto" aria-hidden="true" />
             <div>
-                <p className="font-black text-slate-900 text-base">Location Access Denied</p>
-                <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                <p className="font-bold text-slate-900 text-base">Location Access Denied</p>
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                     Please allow location access in your browser settings, then try again.<br />
                     Or use the search box to find your location manually.
                 </p>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col sm:flex-row gap-2.5">
                 <button type="button" onClick={() => setPhase('idle')}
-                    className="w-full bg-[#1D4ED8] text-white py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-[#1e40af] transition-all">
+                    className="flex-1 min-h-[44px] bg-[#1E3A8A] text-white py-2.5 px-4 rounded-xl font-semibold text-sm hover:bg-[#1D4ED8] transition-colors">
                     Search Manually
                 </button>
                 <button type="button" onClick={startDetection}
-                    className="w-full bg-white border border-slate-200 text-slate-600 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-50 transition-all">
+                    className="flex-1 min-h-[44px] bg-white border border-slate-300 text-slate-800 py-2.5 px-4 rounded-xl font-semibold text-sm hover:bg-slate-50 transition-colors">
                     Retry GPS
                 </button>
             </div>
@@ -474,18 +474,18 @@ const LocationPicker = ({ onLocationSelect, initialLocation }) => {
             {!isConfirmed && (
                 <div className="flex gap-2">
                     <SearchBox query={searchQuery} onQuery={handleSearchInput} results={searchResults} loading={searchLoading} onSelect={selectResult} compact />
-                    <button type="button" onClick={reDetect} className="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 px-4 rounded-xl font-bold text-xs transition-all border border-slate-200 shadow-sm" title="Re-detect GPS">
-                        <RefreshCw size={14} />
+                    <button type="button" onClick={reDetect} aria-label="Re-detect GPS" className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white hover:bg-slate-50 text-slate-700 px-3.5 rounded-xl font-semibold text-xs transition-colors border border-slate-300 shadow-sm" title="Re-detect GPS">
+                        <RefreshCw size={16} />
                     </button>
                 </div>
             )}
 
             {/* MAP */}
-            <div className={`relative rounded-2xl overflow-hidden border-2 transition-colors duration-500 ${isConfirmed ? 'border-emerald-500 shadow-lg shadow-emerald-100' : 'border-slate-200'}`}>
+            <div className={`relative rounded-2xl overflow-hidden border-2 transition-colors duration-300 ${isConfirmed ? 'border-[#15803D] shadow-md' : 'border-slate-300'}`}>
                 <MapContainer
                     center={markerPos ? [markerPos.lat, markerPos.lng] : DEFAULT_CENTER}
                     zoom={markerPos ? 17 : 5}
-                    style={{ height: 360, width: '100%' }}
+                    className="h-[260px] sm:h-[340px] w-full"
                 >
                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OSM" />
                     {flyTo && <FlyToLocation center={flyTo} zoom={isIPBased ? 14 : 17} />}
@@ -536,24 +536,26 @@ const LocationPicker = ({ onLocationSelect, initialLocation }) => {
 
             {/* FOOTER ACTIONS */}
             {!isConfirmed ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                     <button
                         type="button" onClick={confirmLocation} disabled={!markerPos}
-                        className="w-full flex items-center justify-center gap-2 bg-emerald-600 text-white py-4 rounded-xl font-black text-sm hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]"
+                        className="w-full min-h-[48px] flex items-center justify-center gap-2 bg-[#15803D] text-white py-3 px-4 rounded-xl font-semibold text-sm hover:bg-green-800 transition-colors shadow-sm disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99]"
                     >
-                        <CheckCircle2 size={18} />
+                        <CheckCircle2 size={18} aria-hidden="true" />
                         Confirm Exact Location
                     </button>
-                    <div className="flex items-center gap-2 justify-center text-[10px] text-slate-400 font-bold uppercase">
-                        <Info size={12} /> Drag the pin if GPS is slightly off
+                    <div className="flex items-center gap-1.5 justify-center text-xs text-slate-500 font-medium">
+                        <Info size={13} aria-hidden="true" /> Drag the pin if GPS is slightly off
                     </div>
                 </div>
             ) : (
-                <div className="bg-emerald-600 text-white py-4 rounded-xl flex items-center justify-center gap-3 font-black shadow-xl shadow-emerald-100 animate-in zoom-in duration-300">
-                    <CheckCircle2 size={20} />
-                    Location Successfully Locked
+                <div className="bg-[#15803D] text-white py-3.5 px-4 rounded-xl flex flex-wrap items-center justify-center gap-3 font-semibold text-sm shadow-sm">
+                    <span className="inline-flex items-center gap-2">
+                        <CheckCircle2 size={18} aria-hidden="true" />
+                        Location Confirmed
+                    </span>
                     <button type="button" onClick={() => { setPhase('idle'); onLocationSelect(null); }}
-                        className="ml-4 text-[10px] underline uppercase tracking-widest opacity-80 hover:opacity-100">
+                        className="min-h-[36px] px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">
                         Change
                     </button>
                 </div>

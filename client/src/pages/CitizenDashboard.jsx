@@ -2,15 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import {
-    Plus, Search, Calendar, Filter, Radar, FileText,
-    ChevronRight, MapPin, ClipboardList, CheckCircle2,
-    ShieldCheck, Building2, ArrowRight, X
+    Plus, Search, Clock, ClipboardList, CheckCircle2,
+    Building2, ArrowRight, X, Activity
 } from 'lucide-react';
-
-import BackButton from '../components/BackButton';
-import NotificationCenter from '../components/NotificationCenter';
-import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useTranslation } from 'react-i18next';
+import SummaryCard from '../components/SummaryCard';
+import { Button, StatusBadge, PriorityBadge, EmptyState, DashboardSkeleton } from '../components/ui';
 
 const CitizenDashboard = () => {
     const { t } = useTranslation();
@@ -31,7 +28,7 @@ const CitizenDashboard = () => {
     useEffect(() => {
         const token = localStorage.getItem('token');
         let currentRole = null;
-        try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch {}
+        try { currentRole = JSON.parse(localStorage.getItem('user'))?.role; } catch { currentRole = null; }
         if (!token || currentRole !== 'Citizen') {
             navigate('/citizen/login', { replace: true });
         }
@@ -47,7 +44,7 @@ const CitizenDashboard = () => {
                 setComplaints(complaintsRes.data);
                 setDepartments(departmentsRes.data);
             } catch (err) {
-                console.error("Dashboard data fetch error:", err);
+                console.error('Dashboard data fetch error:', err);
             } finally {
                 setLoading(false);
             }
@@ -56,246 +53,273 @@ const CitizenDashboard = () => {
     }, []);
 
     useEffect(() => {
-        const handler = setTimeout(() => setDebouncedSearch(searchTerm), 300);
+        const handler = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1);
+        }, 300);
         return () => clearTimeout(handler);
     }, [searchTerm]);
 
-    // Filter Logic
-    const filteredComplaints = complaints.filter(c => {
+    const pendingCount = complaints.filter((c) => ['NEW', 'NEEDS_REVIEW'].includes(c.status)).length;
+    const inProgressCount = complaints.filter((c) => ['ASSIGNED', 'IN_PROGRESS', 'REOPENED', 'OVERDUE', 'ESCALATED'].includes(c.status)).length;
+    const resolvedCount = complaints.filter((c) => c.status === 'RESOLVED').length;
+
+    const filteredComplaints = complaints.filter((c) => {
         if (!c) return false;
         const q = debouncedSearch.toLowerCase().trim();
-        const matchesSearch = c.ticketId?.toLowerCase().includes(q) || 
-                             c.title?.toLowerCase().includes(q) ||
-                             c.category?.toLowerCase().includes(q) ||
-                             c.description?.toLowerCase().includes(q);
+        const matchesSearch =
+            c.ticketId?.toLowerCase().includes(q) ||
+            c.title?.toLowerCase().includes(q) ||
+            c.category?.toLowerCase().includes(q) ||
+            c.description?.toLowerCase().includes(q);
         const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
         const matchesCategory = categoryFilter === 'All' || c.category === categoryFilter;
         return (q ? matchesSearch : true) && matchesStatus && matchesCategory;
     });
 
-    // Pagination Logic
     const totalPages = Math.ceil(filteredComplaints.length / itemsPerPage);
     const currentItems = filteredComplaints.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-    if (loading) return (
-        <div className="flex flex-col h-[80vh] items-center justify-center gap-4 bg-[#F9FAFB]">
-            <div className="w-10 h-10 border-4 border-slate-200 border-t-[#1D4ED8] rounded-full animate-spin" />
-            <p className="text-slate-500 font-bold text-xs uppercase tracking-widest">Loading Official Data...</p>
-        </div>
-    );
+    const hasActiveFilters = Boolean(searchTerm.trim() || statusFilter !== 'All' || categoryFilter !== 'All');
+    const clearFilters = () => {
+        setSearchTerm('');
+        setDebouncedSearch('');
+        setStatusFilter('All');
+        setCategoryFilter('All');
+        setCurrentPage(1);
+    };
+
+    if (loading) return <DashboardSkeleton cards={4} rows={5} />;
 
     return (
-        <div className="min-h-screen bg-[#F9FAFB] pb-20">
-            {/* Top Branding Bar */}
-            <div className="bg-white border-b border-gray-200 py-3 mb-8">
-                <div className="container mx-auto px-4 sm:px-6 max-w-7xl flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <BackButton />
-                        <div className="w-px h-6 bg-gray-200 mx-2 hidden sm:block" />
-                        <span className="text-[12px] font-bold text-gray-500 uppercase tracking-widest hidden sm:block">{t('common.branding.portal_version')}</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <NotificationCenter />
-                        <LanguageSwitcher />
-                        <div className="w-px h-6 bg-gray-200 mx-1 hidden sm:block" />
-                        <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-[#1D4ED8] rounded-lg border border-blue-100">
-                            <ShieldCheck size={14} />
-                            <span className="text-[10px] font-black uppercase tracking-wider">{t('dashboard.secured_session')}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="container mx-auto px-4 sm:px-6 max-w-7xl animate-in fade-in duration-500">
+        <main className="flex-1 bg-slate-50 py-8 pb-16">
+            <div className="container mx-auto px-4 sm:px-6 max-w-7xl space-y-8">
                 {/* Header & Main Actions */}
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-10">
-                    <div className="w-full lg:w-auto">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2 font-['Plus_Jakarta_Sans',sans-serif]">{t('dashboard.welcome')}, {user?.name}</h1>
-                        <p className="text-sm text-gray-500 font-medium">{t('dashboard.manage_grievances')}</p>
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
+                            {t('dashboard.welcome')}, {user?.name}
+                        </h1>
+                        <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                            {t('dashboard.manage_grievances')}
+                        </p>
                     </div>
-                    <div className="flex gap-3 w-full lg:w-auto">
-                        <Link to="/track" className="flex-1 lg:flex-none bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-lg font-bold text-sm hover:bg-gray-50 transition-all flex items-center justify-center gap-2 shadow-sm">
-                            <Search size={18} /> {t('dashboard.track_complaint')}
+                    <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                        <Link
+                            to="/track"
+                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+                        >
+                            <Search size={18} aria-hidden="true" />
+                            <span>{t('dashboard.track_complaint')}</span>
                         </Link>
-                        <Link to="/submit" className="flex-1 lg:flex-none bg-[#1D4ED8] text-white px-6 py-3 rounded-lg font-bold text-sm hover:bg-[#1e40af] transition-all flex items-center justify-center gap-2 shadow-sm">
-                            <Plus size={18} /> {t('dashboard.file_complaint')}
+                        <Link
+                            to="/submit"
+                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+                        >
+                            <Plus size={18} aria-hidden="true" />
+                            <span>{t('dashboard.file_complaint')}</span>
                         </Link>
                     </div>
                 </div>
 
-                {/* Summary Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-                    <SummaryCard label={t('dashboard.metrics.total')} value={complaints.length} color="blue" icon={<ClipboardList size={24} />} />
-                    <SummaryCard label={t('dashboard.metrics.in_progress')} value={complaints.filter(c => ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED', 'OVERDUE', 'ESCALATED'].includes(c.status)).length} color="orange" icon={<Calendar size={24} />} />
-                    <SummaryCard label={t('dashboard.metrics.resolved')} value={complaints.filter(c => c.status === 'RESOLVED').length} color="green" icon={<CheckCircle2 size={24} />} />
+                {/* 4 Summary Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                    <SummaryCard label={t('dashboard.metrics.total')} value={complaints.length} color="blue" icon={<ClipboardList size={22} />} />
+                    <SummaryCard label={t('dashboard.metrics.pending', 'Pending')} value={pendingCount} color="amber" icon={<Clock size={22} />} />
+                    <SummaryCard label={t('dashboard.metrics.in_progress')} value={inProgressCount} color="orange" icon={<Activity size={22} />} />
+                    <SummaryCard label={t('dashboard.metrics.resolved')} value={resolvedCount} color="green" icon={<CheckCircle2 size={22} />} />
                 </div>
 
                 {/* Filters Row */}
-                <div className="bg-white border border-gray-200 rounded-xl p-4 mb-6 shadow-sm flex flex-col lg:flex-row gap-4">
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center">
                     <div className="flex-1 relative flex items-center">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                        <input 
+                        <Search className="absolute left-3.5 text-slate-400 pointer-events-none" size={18} aria-hidden="true" />
+                        <input
                             type="text"
+                            aria-label={t('dashboard.search')}
                             placeholder={t('dashboard.search')}
-                            className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:bg-white focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8] outline-none transition-all"
+                            className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 outline-none transition-all"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                         {searchTerm && (
-                            <button onClick={() => setSearchTerm('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
+                            <button
+                                type="button"
+                                onClick={() => setSearchTerm('')}
+                                aria-label={t('common.actions.clear_filters', 'Clear')}
+                                className="absolute right-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                            >
                                 <X size={16} />
                             </button>
                         )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-4">
-                        <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wide">
-                            {t(filteredComplaints.length === 1 ? 'dashboard.results_found' : 'dashboard.results_found_plural', { count: filteredComplaints.length })}
-                        </div>
-                        <select 
-                            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:bg-white outline-none font-medium text-gray-700"
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <select
+                            aria-label={t('dashboard.filters.all_statuses')}
+                            className="min-h-[44px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium focus:bg-white focus:border-[#1D4ED8] outline-none"
                             value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         >
                             <option value="All">{t('dashboard.filters.all_statuses')}</option>
                             <option value="NEW">{t('status.pending')}</option>
+                            <option value="ASSIGNED">{t('status.assigned', 'Assigned')}</option>
                             <option value="IN_PROGRESS">{t('status.in_progress')}</option>
+                            <option value="REOPENED">{t('status.reopened', 'Reopened')}</option>
+                            <option value="OVERDUE">{t('status.overdue', 'Overdue')}</option>
+                            <option value="ESCALATED">{t('status.escalated', 'Escalated')}</option>
                             <option value="RESOLVED">{t('status.resolved')}</option>
                         </select>
-                        <select 
-                            className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:bg-white outline-none font-medium text-gray-700"
+
+                        <select
+                            aria-label={t('dashboard.filters.all_departments')}
+                            className="min-h-[44px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 font-medium focus:bg-white focus:border-[#1D4ED8] outline-none"
                             value={categoryFilter}
-                            onChange={(e) => setCategoryFilter(e.target.value)}
+                            onChange={(e) => {
+                                setCategoryFilter(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         >
                             <option value="All">{t('dashboard.filters.all_departments')}</option>
-                            {departments.map(d => (
+                            {departments.map((d) => (
                                 <option key={d._id} value={d.departmentName}>{d.departmentName}</option>
                             ))}
                         </select>
+
+                        <span className="text-xs font-semibold text-slate-600 whitespace-nowrap px-1">
+                            {t(filteredComplaints.length === 1 ? 'dashboard.results_found' : 'dashboard.results_found_plural', {
+                                count: filteredComplaints.length
+                            })}
+                        </span>
                     </div>
                 </div>
 
-                {/* Grievance Table/List */}
-                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
-                    {/* Desktop Table Header */}
-                    <div className="hidden lg:grid grid-cols-12 bg-gray-50 border-b border-gray-200 px-6 py-4">
-                        <div className="col-span-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{t('dashboard.table.ticket_id')}</div>
-                        <div className="col-span-4 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{t('dashboard.table.subject')}</div>
-                        <div className="col-span-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{t('dashboard.table.priority')}</div>
-                        <div className="col-span-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">{t('dashboard.table.status')}</div>
-                        <div className="col-span-2 text-right text-[11px] font-bold text-gray-400 uppercase tracking-wider">{t('dashboard.table.actions')}</div>
+                {/* Complaints List / Table */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="hidden lg:grid grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                        <div className="col-span-2">{t('dashboard.table.ticket_id')}</div>
+                        <div className="col-span-4">{t('dashboard.table.subject')}</div>
+                        <div className="col-span-2">{t('dashboard.table.priority')}</div>
+                        <div className="col-span-2">{t('dashboard.table.status')}</div>
+                        <div className="col-span-2 text-right">{t('dashboard.table.actions')}</div>
                     </div>
 
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y divide-slate-100">
                         {currentItems.length > 0 ? (
                             currentItems.map((c) => (
-                                <div key={c._id} className="lg:grid lg:grid-cols-12 items-center px-6 py-5 hover:bg-gray-50/50 transition-colors group">
-                                    {/* Mobile/Shared Header */}
-                                    <div className="col-span-2 mb-3 lg:mb-0">
-                                        <span className="font-mono text-[12px] font-bold text-[#1D4ED8] bg-blue-50 px-2 py-1 rounded">#{c.ticketId}</span>
-                                        <p className="text-[11px] text-gray-400 font-medium mt-1 uppercase lg:hidden">{new Date(c.createdAt).toLocaleDateString()}</p>
-                                    </div>
-
-                                    {/* Subject */}
-                                    <div className="col-span-4 mb-4 lg:mb-0">
-                                        <h3 className="text-sm font-bold text-gray-900 group-hover:text-[#1D4ED8] transition-colors line-clamp-1">{c.title}</h3>
-                                        <div className="flex items-center gap-2 mt-1">
-                                            <span className="text-[11px] font-semibold text-gray-500 flex items-center gap-1">
-                                                <Building2 size={12} /> {c.category}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Priority */}
-                                    <div className="col-span-2 mb-4 lg:mb-0">
-                                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-tight
-                                            ${(c.priorityLevel || c.priority) === 'High' ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-gray-50 text-gray-600 border border-gray-100'}`}>
-                                            {(c.priorityLevel || c.priority || 'Medium')}
+                                <div
+                                    key={c._id}
+                                    className="lg:grid lg:grid-cols-12 items-center gap-4 px-5 sm:px-6 py-4 sm:py-5 hover:bg-slate-50/70 transition-colors"
+                                >
+                                    <div className="col-span-2 flex items-center justify-between lg:block mb-2 lg:mb-0">
+                                        <span className="font-mono text-xs font-bold text-[#1E3A8A] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
+                                            #{c.ticketId}
+                                        </span>
+                                        <span className="text-xs text-slate-500 font-medium lg:hidden">
+                                            {new Date(c.createdAt).toLocaleDateString()}
                                         </span>
                                     </div>
 
-                                    {/* Status */}
-                                    <div className="col-span-2 mb-6 lg:mb-0">
-                                         <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold
-                                             ${c.status === 'RESOLVED' ? 'text-green-600' : (c.status === 'IN_PROGRESS' || c.status === 'ASSIGNED') ? 'text-orange-600' : 'text-gray-500'}`}>
-                                             <div className={`w-1.5 h-1.5 rounded-full ${c.status === 'RESOLVED' ? 'bg-green-600' : (c.status === 'IN_PROGRESS' || c.status === 'ASSIGNED') ? 'bg-orange-600' : 'bg-gray-400'}`} />
-                                             {c.status}
-                                         </span>
-                                     </div>
+                                    <div className="col-span-4 mb-3 lg:mb-0 min-w-0">
+                                        <h2 className="text-sm sm:text-base font-bold text-slate-900 line-clamp-1">{c.title}</h2>
+                                        <p className="text-xs font-medium text-slate-600 flex items-center gap-1.5 mt-1">
+                                            <Building2 size={13} className="text-slate-400 shrink-0" aria-hidden="true" />
+                                            <span className="truncate">{c.category}</span>
+                                        </p>
+                                    </div>
 
-                                    {/* Actions */}
+                                    <div className="col-span-4 lg:col-span-4 flex flex-wrap items-center gap-2 mb-3 lg:mb-0 lg:grid lg:grid-cols-2">
+                                        <div>
+                                            <PriorityBadge priority={c.priorityLevel || c.priority} />
+                                        </div>
+                                        <div>
+                                            <StatusBadge status={c.status} />
+                                        </div>
+                                    </div>
+
                                     <div className="col-span-2 flex justify-end">
-                                        <button 
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
                                             onClick={() => navigate('/track', { state: { prefill: c.ticketId } })}
-                                            className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-100 hover:text-[#111827] transition-all flex items-center gap-2"
+                                            className="w-full sm:w-auto"
                                         >
-                                            {t('dashboard.view_details')} <ArrowRight size={14} />
-                                        </button>
+                                            <span>{t('dashboard.view_details')}</span>
+                                            <ArrowRight size={14} aria-hidden="true" />
+                                        </Button>
                                     </div>
                                 </div>
                             ))
+                        ) : complaints.length === 0 ? (
+                            <EmptyState
+                                icon={<ClipboardList size={28} />}
+                                title={t('dashboard.empty_title', 'No grievances filed yet')}
+                                description={t('dashboard.empty_desc', 'File your first grievance to receive a tracking ID and real-time status updates.')}
+                                action={
+                                    <Link
+                                        to="/submit"
+                                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors inline-flex items-center gap-2"
+                                    >
+                                        <Plus size={18} aria-hidden="true" />
+                                        {t('dashboard.file_complaint')}
+                                    </Link>
+                                }
+                            />
                         ) : (
-                            <div className="py-20 text-center">
-                                <Search size={40} className="mx-auto text-gray-200 mb-4" />
-                                <h3 className="text-lg font-bold text-gray-900">{t('dashboard.no_matching')}</h3>
-                                <p className="text-sm text-gray-500 max-w-xs mx-auto">{t('dashboard.no_matching_desc')}</p>
-                            </div>
+                            <EmptyState
+                                icon={<Search size={28} />}
+                                title={t('dashboard.no_matching')}
+                                description={t('dashboard.no_matching_desc')}
+                                action={
+                                    hasActiveFilters && (
+                                        <Button variant="secondary" onClick={clearFilters}>
+                                            {t('common.actions.clear_filters', 'Clear Filters')}
+                                        </Button>
+                                    )
+                                }
+                            />
                         )}
                     </div>
                 </div>
 
-                {/* Pagination Controls */}
+                {/* Pagination */}
                 {totalPages > 1 && (
-                    <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border border-gray-200 rounded-xl px-4 sm:px-6 py-4 shadow-sm">
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest text-center sm:text-left">
-                            Showing <span className="text-[#1D4ED8]">{currentItems.length}</span> of <span className="text-gray-900">{filteredComplaints.length}</span> records
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl px-5 py-4 shadow-sm">
+                        <p className="text-xs font-semibold text-slate-600">
+                            {t('dashboard.showing_of', {
+                                shown: currentItems.length,
+                                total: filteredComplaints.length,
+                                defaultValue: `Showing ${currentItems.length} of ${filteredComplaints.length} records`
+                            })}
                         </p>
-                        <div className="flex gap-2">
-                            <button 
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="secondary"
+                                size="sm"
                                 disabled={currentPage === 1}
-                                onClick={() => setCurrentPage(p => p - 1)}
-                                className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold disabled:opacity-30 hover:bg-gray-50 transition-all hover:border-gray-300"
+                                onClick={() => setCurrentPage((p) => p - 1)}
                             >
-                                Previous
-                            </button>
-                            <div className="flex items-center gap-1 px-4">
-                                <span className="text-xs font-bold text-gray-900">{currentPage}</span>
-                                <span className="text-xs font-bold text-gray-400">/</span>
-                                <span className="text-xs font-bold text-gray-400">{totalPages}</span>
-                            </div>
-                            <button 
+                                {t('dashboard.previous', 'Previous')}
+                            </Button>
+                            <span className="text-xs font-bold text-slate-800 px-3 tabular-nums">
+                                {currentPage} / {totalPages}
+                            </span>
+                            <Button
+                                variant="secondary"
+                                size="sm"
                                 disabled={currentPage === totalPages}
-                                onClick={() => setCurrentPage(p => p + 1)}
-                                className="px-4 py-2 border border-gray-200 rounded-lg text-xs font-bold disabled:opacity-30 hover:bg-gray-50 transition-all hover:border-gray-300"
+                                onClick={() => setCurrentPage((p) => p + 1)}
                             >
-                                Next
-                            </button>
+                                {t('dashboard.next', 'Next')}
+                            </Button>
                         </div>
                     </div>
                 )}
             </div>
-        </div>
-    );
-};
-
-const SummaryCard = ({ label, value, color, icon }) => {
-    const configs = {
-        blue: { border: 'border-l-[#1D4ED8]', text: 'text-[#1D4ED8]' },
-        orange: { border: 'border-l-[#EA580C]', text: 'text-[#EA580C]' },
-        green: { border: 'border-l-[#16A34A]', text: 'text-[#16A34A]' }
-    };
-
-    return (
-        <div className={`bg-white border border-gray-200 ${configs[color].border} border-l-4 p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow relative overflow-hidden`}>
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="text-[11px] font-bold text-gray-400 uppercase tracking-[0.1em] mb-1">{label}</p>
-                    <h4 className="text-3xl font-bold text-gray-900 leading-none">{value}</h4>
-                </div>
-                <div className={`${configs[color].text} opacity-20`}>
-                    {icon}
-                </div>
-            </div>
-        </div>
+        </main>
     );
 };
 
