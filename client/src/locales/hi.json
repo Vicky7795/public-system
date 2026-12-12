@@ -13,9 +13,9 @@
       "profile": "प्रोफ़ाइल",
       "citizen_login": "नागरिक लॉगिन",
       "access_securely": "अपने खाते को सुरक्षित रूप से एक्सेस करें",
-      "email_label": "आधिकारिक आईडी / ईमेल",
+      "email_label": "ईमेल",
       "email_placeholder": "अपना ईमेल दर्ज करें",
-      "password_label": "एक्सेस क्रेडेंशियल",
+      "password_label": "पासवर्ड",
       "password_placeholder": "••••••••",
       "forgot_password": "पासवर्ड भूल गए?",
       "access_portal_btn": "पोर्टल एक्सेस करें",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "पूरा नाम",
       "phone_label": "संपर्क नंबर",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ईमेल पता",
+      "email_addr_label": "ईमेल",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "सुरक्षित पासवर्ड",
+      "password_secure_label": "पासवर्ड",
       "register_btn": "अभी पंजीकरण करें",
       "already_have_account": "पहले से ही एक खाता है?",
       "sign_in_instead": "इसके बजाय साइन इन करें",
@@ -117,7 +117,8 @@
       "quick_links": "पोर्टल लिंक",
       "citizen_portal": "नागरिक लॉगिन",
       "officer_desk": "अधिकारी पोर्टल",
-      "track_status": "स्थिति ट्रैक करें"
+      "track_status": "स्थिति ट्रैक करें",
+      "demo_notice": "प्रोटोटाइप / डेमो प्रोजेक्ट, यह आधिकारिक सरकारी सेवा नहीं है"
     },
     "not_found": {
       "code": "404",
@@ -329,6 +330,10 @@
     "otp_expired": "ओटीपी समाप्त हो गया है। कृपया नया अनुरोध करें।",
     "enter_otp": "6-अंकीय ओटीपी दर्ज करें",
     "reset_complete_desc": "आपका पासवर्ड सफलतापूर्वक अपडेट हो गया है। अब आप नए पासवर्ड से लॉगिन कर सकते हैं।",
-    "invalid_token": "अमान्य या अनुपस्थित रीसेट टोकन। कृपया नया रीसेट लिंक अनुरोध करें।"
+    "invalid_token": "अमान्य या अनुपस्थित रीसेट टोकन। कृपया नया रीसेट लिंक अनुरोध करें।",
+    "officer_group": "अधिकारी",
+    "admin_group": "प्रशासक (Admin)",
+    "mode_login": "लॉगिन",
+    "mode_register": "पंजीकरण"
   }
 }

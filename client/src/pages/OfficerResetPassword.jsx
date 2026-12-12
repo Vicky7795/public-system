@@ -14,6 +14,7 @@ const OfficerResetPassword = () => {
 
     const [form, setForm] = useState({ newPassword: '', confirmPassword: '' });
     const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState('');
@@ -116,7 +117,7 @@ const OfficerResetPassword = () => {
 
                         <Input
                             label={t('common.auth.confirm_password')}
-                            type={showPassword ? 'text' : 'password'}
+                            type={showConfirmPassword ? 'text' : 'password'}
                             required
                             autoComplete="new-password"
                             icon={<Lock size={18} />}
@@ -128,6 +129,16 @@ const OfficerResetPassword = () => {
                                     : ''
                             }
                             onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                            rightElement={
+                                <button
+                                    type="button"
+                                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                    aria-label={showConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                                    className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                                >
+                                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                </button>
+                            }
                         />
 
                         <Button type="submit" loading={loading} disabled={!token} className="w-full" size="lg">

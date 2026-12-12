@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import api from '../utils/api';
-import { User, Mail, Lock, ShieldCheck, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, ShieldCheck, Eye, EyeOff, ArrowRight, CheckCircle2, Zap } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input, FormField } from '../components/ui';
 
@@ -24,6 +24,7 @@ const CitizenRegister = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
     const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const phoneId = useId();
@@ -98,11 +99,52 @@ const CitizenRegister = () => {
 
     const confirmMismatch = confirmPassword && formData.password !== confirmPassword;
 
+    const sidePanel = (
+        <div className="space-y-6 pr-2">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-white rounded-xl border border-slate-200">
+                    <img src="/logo.png" alt={t('common.branding.government')} className="h-11 w-11 object-contain" />
+                </div>
+                <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t('common.branding.government')}</p>
+                    <h2 className="text-lg font-bold text-slate-900">{t('common.auth.branding.title')}</h2>
+                </div>
+            </div>
+
+            <div className="space-y-2.5">
+                <h2 className="text-3xl font-extrabold text-slate-900 leading-tight">
+                    {t('common.auth.branding.register_hero_text')}
+                </h2>
+                <p className="text-base text-slate-600 leading-relaxed">
+                    {t('common.auth.branding.register_hero_sub')}
+                </p>
+            </div>
+
+            <div className="space-y-3">
+                <FeatureRow
+                    icon={<ShieldCheck size={20} className="text-[#1E3A8A]" />}
+                    title={t('common.auth.branding.secure_profile_title')}
+                    desc={t('common.auth.branding.secure_profile_desc')}
+                />
+                <FeatureRow
+                    icon={<CheckCircle2 size={20} className="text-[#15803D]" />}
+                    title={t('common.auth.branding.direct_engagement_title')}
+                    desc={t('common.auth.branding.direct_engagement_desc')}
+                />
+                <FeatureRow
+                    icon={<Zap size={20} className="text-[#D97706]" />}
+                    title={t('common.auth.branding.fast_track_title')}
+                    desc={t('common.auth.branding.fast_track_desc')}
+                />
+            </div>
+        </div>
+    );
+
     return (
         <AuthLayout
             title={t('common.auth.register')}
             subtitle={t('common.auth.register_subtitle')}
-            maxWidth="max-w-md"
+            sidePanel={sidePanel}
         >
             {error && (
                 <div
@@ -145,7 +187,6 @@ const CitizenRegister = () => {
                     }}
                 />
 
-                {/* Phone with +91 prefix box */}
                 <FormField
                     id={phoneId}
                     label={t('common.auth.phone_label')}
@@ -224,7 +265,7 @@ const CitizenRegister = () => {
 
                 <Input
                     label={t('common.auth.confirm_password')}
-                    type={showPassword ? 'text' : 'password'}
+                    type={showConfirmPassword ? 'text' : 'password'}
                     required
                     autoComplete="new-password"
                     icon={<Lock size={18} />}
@@ -235,6 +276,16 @@ const CitizenRegister = () => {
                         setConfirmPassword(e.target.value);
                         if (fieldErrors.confirmPassword) setFieldErrors({ ...fieldErrors, confirmPassword: '' });
                     }}
+                    rightElement={
+                        <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword((prev) => !prev)}
+                            aria-label={showConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                        >
+                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                    }
                 />
 
                 <Button
@@ -286,5 +337,17 @@ const CitizenRegister = () => {
         </AuthLayout>
     );
 };
+
+const FeatureRow = ({ icon, title, desc }) => (
+    <div className="flex items-start gap-3.5 bg-white p-4 rounded-xl border border-slate-200">
+        <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0" aria-hidden="true">
+            {icon}
+        </div>
+        <div>
+            <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{desc}</p>
+        </div>
+    </div>
+);
 
 export default CitizenRegister;

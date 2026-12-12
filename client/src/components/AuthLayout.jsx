@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck } from 'lucide-react';
 import BackButton from './BackButton';
 import LanguageSwitcher from './LanguageSwitcher';
 
@@ -12,11 +11,12 @@ const AuthLayout = ({
     maxWidth = 'max-w-md',
     fallbackPath = '/',
     icon,
+    sidePanel,
 }) => {
     const { t } = useTranslation();
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col">
+        <div className="flex-1 bg-slate-50 flex flex-col">
             {/* Top Utility Bar */}
             <header className="w-full border-b border-slate-200 bg-white">
                 <div className="tricolor-bar" aria-hidden="true" />
@@ -35,44 +35,44 @@ const AuthLayout = ({
                 </div>
             </header>
 
-            {/* Centered Card */}
-            <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-                <div className={`w-full ${maxWidth}`}>
-                    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                        <div className="tricolor-bar" aria-hidden="true" />
-                        <div className="p-6 sm:p-8">
-                            <div className="text-center mb-6">
-                                <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-slate-50 border border-slate-200 mb-3">
-                                    {icon || (
-                                        <img
-                                            src="/logo.png"
-                                            alt={t('common.branding.government')}
-                                            className="h-10 w-10 object-contain"
-                                        />
+            {/* Main Area: Split when sidePanel is provided, centered card otherwise */}
+            <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+                <div className={`w-full ${sidePanel ? 'max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center' : maxWidth}`}>
+                    {sidePanel && (
+                        <div className="hidden lg:block lg:col-span-6">
+                            {sidePanel}
+                        </div>
+                    )}
+
+                    <div className={sidePanel ? 'lg:col-span-6 w-full max-w-md mx-auto lg:max-w-none' : 'w-full'}>
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                            <div className="tricolor-bar" aria-hidden="true" />
+                            <div className="p-6 sm:p-8">
+                                <div className="text-center mb-6">
+                                    <div className={`inline-flex items-center justify-center w-14 h-14 rounded-xl bg-slate-50 border border-slate-200 mb-3 ${sidePanel && !icon ? 'lg:hidden' : ''}`}>
+                                        {icon || (
+                                            <img
+                                                src="/logo.png"
+                                                alt={t('common.branding.government')}
+                                                className="h-10 w-10 object-contain"
+                                            />
+                                        )}
+                                    </div>
+                                    {title && (
+                                        <h1 className="text-2xl font-bold text-slate-900 leading-snug">
+                                            {title}
+                                        </h1>
+                                    )}
+                                    {subtitle && (
+                                        <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                                            {subtitle}
+                                        </p>
                                     )}
                                 </div>
-                                {title && (
-                                    <h1 className="text-2xl font-bold text-slate-900 leading-snug">
-                                        {title}
-                                    </h1>
-                                )}
-                                {subtitle && (
-                                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                                        {subtitle}
-                                    </p>
-                                )}
+
+                                {children}
                             </div>
-
-                            {children}
                         </div>
-                    </div>
-
-                    <div className="mt-6 flex flex-col items-center gap-1 text-center text-slate-600">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E3A8A]">
-                            <ShieldCheck size={15} aria-hidden="true" />
-                            <span>{t('common.auth.secure_gov_portal')}</span>
-                        </div>
-                        <p className="text-xs text-slate-500">{t('common.auth.data_encrypted')}</p>
                     </div>
                 </div>
             </main>

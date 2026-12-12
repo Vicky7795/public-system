@@ -6,7 +6,7 @@ import {
     LayoutDashboard, Building2, BarChart3,
     Settings, LogOut, Plus, ShieldCheck, Edit2, Trash2,
     Search, ChevronRight, Activity, X, Menu,
-    FileText, Percent
+    FileText, Percent, Eye, EyeOff
 } from 'lucide-react';
 import {
     Tooltip, ResponsiveContainer,
@@ -43,6 +43,7 @@ const AdminDashboard = () => {
 
     // Officer Form State
     const [showOfficerModal, setShowOfficerModal] = useState(false);
+    const [showOfficerPassword, setShowOfficerPassword] = useState(false);
     const [editingOfficerId, setEditingOfficerId] = useState(null);
     const [officerForm, setOfficerForm] = useState({ name: '', email: '', phone: '', password: '', departmentId: '', assignedArea: '', designation: '', status: 'Active' });
     const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -914,7 +915,7 @@ const AdminDashboard = () => {
                             />
                         </div>
                         <Input
-                            label="Official Email"
+                            label="Email"
                             type="email"
                             required
                             value={officerForm.email}
@@ -922,11 +923,21 @@ const AdminDashboard = () => {
                         />
                         {!editingOfficerId && (
                             <Input
-                                label="Initial Password"
-                                type="password"
+                                label="Password"
+                                type={showOfficerPassword ? 'text' : 'password'}
                                 required
                                 value={officerForm.password}
                                 onChange={(e) => setOfficerForm({ ...officerForm, password: e.target.value })}
+                                rightElement={
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowOfficerPassword((prev) => !prev)}
+                                        aria-label={showOfficerPassword ? 'Hide password' : 'Show password'}
+                                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                                    >
+                                        {showOfficerPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    </button>
+                                }
                             />
                         )}
                         <Select

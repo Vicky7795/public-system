@@ -9,8 +9,8 @@ const Footer = () => {
     return (
         <footer className="bg-white border-t border-slate-200 mt-auto">
             <div className="tricolor-bar" aria-hidden="true" />
-            <div className="container mx-auto px-4 sm:px-6 max-w-7xl py-8">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="container mx-auto px-4 sm:px-6 max-w-7xl py-6 sm:py-8">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
                     <div className="flex items-start gap-3">
                         <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center shrink-0">
                             <ShieldCheck size={20} aria-hidden="true" />
@@ -38,9 +38,11 @@ const Footer = () => {
                     </nav>
                 </div>
 
-                <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
                     <p>{t('common.branding.copyright')}</p>
-                    <p>{t('common.footer.tagline', 'Unified Citizen Grievance Redressal Portal')}</p>
+                    <p className="text-slate-600 font-medium">
+                        {t('common.footer.demo_notice', 'Prototype / demo project, not an official government service')}
+                    </p>
                 </div>
             </div>
         </footer>

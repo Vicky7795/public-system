@@ -13,9 +13,9 @@
       "profile": "ಪ್ರೊಫೈಲ್",
       "citizen_login": "ನಾಗರಿಕ ಲಾಗಿನ್",
       "access_securely": "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪ್ರವೇಶಿಸಿ",
-      "email_label": "ಅಧಿಕೃತ ಐಡಿ / ಇಮೇಲ್",
+      "email_label": "Email",
       "email_placeholder": "ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ",
-      "password_label": "ಪ್ರವೇಶ ರುಜುವಾತುಗಳು",
+      "password_label": "Password",
       "password_placeholder": "••••••••",
       "forgot_password": "ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ?",
       "access_portal_btn": "ಪೋರ್ಟಲ್ ಪ್ರವೇಶಿಸಿ",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "ಪೂರ್ಣ ಹೆಸರು",
       "phone_label": "ಸಂಪರ್ಕ ಸಂಖ್ಯೆ",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ಇಮೇಲ್ ವಿಳಾಸ",
+      "email_addr_label": "Email",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "ಸುರಕ್ಷಿತ ಪಾಸ್‌ವರ್ಡ್",
+      "password_secure_label": "Password",
       "register_btn": "ಈಗಲೇ ನೋಂದಾಯಿಸಿ",
       "already_have_account": "ಈಗಾಗಲೇ ಖಾತೆ ಹೊಂದಿದ್ದೀರಾ?",
       "sign_in_instead": "ಬದಲಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
@@ -117,7 +117,8 @@
       "quick_links": "Portal Links",
       "citizen_portal": "Citizen Login",
       "officer_desk": "Officer Portal",
-      "track_status": "Track Grievance"
+      "track_status": "Track Grievance",
+      "demo_notice": "Prototype / demo project, not an official government service"
     },
     "not_found": {
       "code": "404",
@@ -329,6 +330,10 @@
     "otp_expired": "OTP has expired. Please request a new one.",
     "enter_otp": "Enter 6-Digit OTP",
     "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
-    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link.",
+    "officer_group": "Officer",
+    "admin_group": "Admin",
+    "mode_login": "Login",
+    "mode_register": "Register"
   }
 }

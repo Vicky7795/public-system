@@ -76,7 +76,7 @@ function AppContent() {
           </Routes>
         </Suspense>
       </div>
-      {!isAuthPage && <Footer />}
+      <Footer />
     </div>
   );
 }

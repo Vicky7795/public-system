@@ -23,7 +23,9 @@ const OfficerPortal = () => {
 
     // Shared UI States
     const [showLoginPassword, setShowLoginPassword] = useState(false);
+    const [showOfficerSecret, setShowOfficerSecret] = useState(false);
     const [showAdminRegPassword, setShowAdminRegPassword] = useState(false);
+    const [showAdminConfirmPassword, setShowAdminConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [departments, setDepartments] = useState([]);
@@ -120,12 +122,14 @@ const OfficerPortal = () => {
         }
     };
 
-    const tabs = [
-        { id: 'Officer Login', label: t('officer_auth.tabs.officer_login', 'Officer Login') },
-        { id: 'Officer Registration', label: t('officer_auth.tabs.officer_register', 'Officer Register') },
-        { id: 'Admin Login', label: t('officer_auth.tabs.admin_login', 'Admin Login') },
-        { id: 'Admin Registration', label: t('officer_auth.tabs.admin_register', 'Admin Register') },
-    ];
+    // Derive role group ('Officer' | 'Admin') and mode ('Login' | 'Registration') from activeTab
+    const roleGroup = activeTab.startsWith('Admin') ? 'Admin' : 'Officer';
+    const mode = activeTab.endsWith('Registration') ? 'Registration' : 'Login';
+
+    const switchRoleOrMode = (nextRole, nextMode) => {
+        setActiveTab(`${nextRole} ${nextMode}`);
+        setError('');
+    };
 
     const renderForm = () => {
         if (activeTab === 'Officer Registration') {
@@ -167,7 +171,7 @@ const OfficerPortal = () => {
                             onChange={(e) => setRegOfficerData({ ...regOfficerData, phone: e.target.value })}
                         />
                         <Input
-                            label={t('officer_auth.official_email', 'Official Email ID')}
+                            label={t('common.auth.email_label', 'Email')}
                             type="email"
                             required
                             autoComplete="username"
@@ -180,13 +184,23 @@ const OfficerPortal = () => {
 
                     <Input
                         label={t('officer_auth.secret_key', 'Secret Access Key')}
-                        type="password"
+                        type={showOfficerSecret ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
                         icon={<Lock size={18} />}
                         placeholder={t('officer_auth.secret_key_placeholder', 'Enter provided access key')}
                         value={officerSecret}
                         onChange={(e) => setOfficerSecret(e.target.value)}
+                        rightElement={
+                            <button
+                                type="button"
+                                onClick={() => setShowOfficerSecret((prev) => !prev)}
+                                aria-label={showOfficerSecret ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                            >
+                                {showOfficerSecret ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        }
                     />
 
                     <Button type="submit" loading={loading} className="w-full" size="lg">
@@ -221,7 +235,7 @@ const OfficerPortal = () => {
                             onChange={(e) => setRegAdminData({ ...regAdminData, phone: e.target.value })}
                         />
                         <Input
-                            label={t('officer_auth.official_email', 'Official Email ID')}
+                            label={t('common.auth.email_label', 'Email')}
                             type="email"
                             required
                             icon={<Mail size={18} />}
@@ -232,7 +246,7 @@ const OfficerPortal = () => {
                     </div>
 
                     <Input
-                        label={t('common.auth.password_secure_label')}
+                        label={t('common.auth.password_label', 'Password')}
                         type={showAdminRegPassword ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
@@ -254,7 +268,7 @@ const OfficerPortal = () => {
 
                     <Input
                         label={t('common.auth.confirm_password')}
-                        type={showAdminRegPassword ? 'text' : 'password'}
+                        type={showAdminConfirmPassword ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
                         icon={<Lock size={18} />}
@@ -266,6 +280,16 @@ const OfficerPortal = () => {
                                 : ''
                         }
                         onChange={(e) => setRegAdminData({ ...regAdminData, confirmPassword: e.target.value })}
+                        rightElement={
+                            <button
+                                type="button"
+                                onClick={() => setShowAdminConfirmPassword((prev) => !prev)}
+                                aria-label={showAdminConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                            >
+                                {showAdminConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                        }
                     />
 
                     <Button type="submit" loading={loading} className="w-full" size="lg">
@@ -278,7 +302,7 @@ const OfficerPortal = () => {
         return (
             <form onSubmit={handleLogin} className="space-y-4">
                 <Input
-                    label={t('officer_auth.official_email', 'Official Email ID')}
+                    label={t('common.auth.email_label', 'Email')}
                     type="email"
                     required
                     autoComplete="username"
@@ -289,7 +313,7 @@ const OfficerPortal = () => {
                 />
 
                 <Input
-                    label={t('common.auth.password_label')}
+                    label={t('common.auth.password_label', 'Password')}
                     type={showLoginPassword ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
@@ -335,35 +359,63 @@ const OfficerPortal = () => {
 
     return (
         <AuthLayout
-            title={t('officer_auth.tabs.officer_login', 'Officer login')}
+            title={roleGroup === 'Admin' ? t('officer_auth.tabs.admin_login', 'Admin login') : t('officer_auth.tabs.officer_login', 'Officer login')}
             subtitle={t('common.auth.authorized_staff_only', 'Authorized department staff only')}
             maxWidth="max-w-lg"
             fallbackPath="/"
             icon={<Shield size={28} className="text-[#1E3A8A]" aria-hidden="true" />}
         >
-            <div role="tablist" aria-label="Portal role tabs" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-xl mb-5">
-                {tabs.map((tab) => {
-                    const active = activeTab === tab.id;
-                    return (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => {
-                                setActiveTab(tab.id);
-                                setError('');
-                            }}
-                            className={`min-h-[44px] px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors text-center leading-tight ${
-                                active
-                                    ? 'bg-white text-[#1E3A8A] border border-slate-200'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    );
-                })}
+            {/* Primary Group Switcher (Officer vs Admin) + Secondary Toggle (Login vs Register) */}
+            <div className="space-y-2.5 mb-5">
+                <div role="tablist" aria-label="Portal role group" className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                    {[
+                        { id: 'Officer', label: t('officer_auth.officer_group', 'Officer') },
+                        { id: 'Admin', label: t('officer_auth.admin_group', 'Admin') },
+                    ].map((group) => {
+                        const selected = roleGroup === group.id;
+                        return (
+                            <button
+                                key={group.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={selected}
+                                onClick={() => switchRoleOrMode(group.id, mode)}
+                                className={`min-h-[44px] px-3 py-2 rounded-lg text-sm font-bold transition-colors ${
+                                    selected
+                                        ? 'bg-[#1E3A8A] text-white'
+                                        : 'text-slate-700 hover:text-slate-900'
+                                }`}
+                            >
+                                {group.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-2 gap-1.5 bg-slate-50 border border-slate-200 p-1 rounded-xl">
+                    {[
+                        { id: 'Login', label: t('officer_auth.mode_login', 'Login') },
+                        { id: 'Registration', label: t('officer_auth.mode_register', 'Register') },
+                    ].map((m) => {
+                        const selected = mode === m.id;
+                        return (
+                            <button
+                                key={m.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={selected}
+                                onClick={() => switchRoleOrMode(roleGroup, m.id)}
+                                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                    selected
+                                        ? 'bg-white text-[#1E3A8A] border border-slate-200'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                {m.label}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
             {error && (

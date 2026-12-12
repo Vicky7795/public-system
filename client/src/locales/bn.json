@@ -13,9 +13,9 @@
       "profile": "প্রোফাইল",
       "citizen_login": "নাগরিক লগইন",
       "access_securely": "আপনার অ্যাকাউন্টে নিরাপদে প্রবেশ করুন",
-      "email_label": "অফিসিয়াল আইডি / ইমেল",
+      "email_label": "Email",
       "email_placeholder": "আপনার ইমেল লিখুন",
-      "password_label": "অ্যাক্সেস কcredentials",
+      "password_label": "Password",
       "password_placeholder": "••••••••",
       "forgot_password": "পাসওয়ার্ড ভুলে গেছেন?",
       "access_portal_btn": "পোর্টাল অ্যাক্সেস করুন",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "পুরো নাম",
       "phone_label": "যোগাযোগ নম্বর",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ইমেল ঠিকানা",
+      "email_addr_label": "Email",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "সুরক্ষিত পাসওয়ার্ড",
+      "password_secure_label": "Password",
       "register_btn": "এখনই নিবন্ধন করুন",
       "already_have_account": "আগে থেকেই অ্যাকাউন্ট আছে?",
       "sign_in_instead": "পরিবর্তে সাইন ইন করুন",
@@ -117,7 +117,8 @@
       "quick_links": "Portal Links",
       "citizen_portal": "Citizen Login",
       "officer_desk": "Officer Portal",
-      "track_status": "Track Grievance"
+      "track_status": "Track Grievance",
+      "demo_notice": "Prototype / demo project, not an official government service"
     },
     "not_found": {
       "code": "404",
@@ -329,6 +330,10 @@
     "otp_expired": "OTP has expired. Please request a new one.",
     "enter_otp": "Enter 6-Digit OTP",
     "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
-    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link.",
+    "officer_group": "Officer",
+    "admin_group": "Admin",
+    "mode_login": "Login",
+    "mode_register": "Register"
   }
 }

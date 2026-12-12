@@ -13,9 +13,9 @@
       "profile": "ప్రొఫైల్",
       "citizen_login": "సిటిజన్ లాగిన్",
       "access_securely": "మీ ఖాతాను సురక్షితంగా యాక్సెస్ చేయండి",
-      "email_label": "అధికారిక ఐడి / ఇమెయిల్",
+      "email_label": "Email",
       "email_placeholder": "మీ ఇమెయిల్‌ను నమోదు చేయండి",
-      "password_label": "యాక్సెస్ ఆధారాలు",
+      "password_label": "Password",
       "password_placeholder": "••••••••",
       "forgot_password": "పాస్‌వర్డ్ మరిచిపోయారా?",
       "access_portal_btn": "పోర్టల్‌ను యాక్సెస్ చేయండి",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "పూర్తి పేరు",
       "phone_label": "సంప్రదింపు సంఖ్య",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ఇమెయిల్ చిరునామా",
+      "email_addr_label": "Email",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "సురక్షిత పాస్‌వర్డ్",
+      "password_secure_label": "Password",
       "register_btn": "ఇప్పుడే రిజిస్టర్ అవ్వండి",
       "already_have_account": "ఇప్పటికే ఖాతా ఉందా?",
       "sign_in_instead": "బదులుగా సైన్ ఇన్ చేయండి",
@@ -117,7 +117,8 @@
       "quick_links": "Portal Links",
       "citizen_portal": "Citizen Login",
       "officer_desk": "Officer Portal",
-      "track_status": "Track Grievance"
+      "track_status": "Track Grievance",
+      "demo_notice": "Prototype / demo project, not an official government service"
     },
     "not_found": {
       "code": "404",
@@ -332,6 +333,10 @@
     "otp_expired": "OTP has expired. Please request a new one.",
     "enter_otp": "Enter 6-Digit OTP",
     "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
-    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link.",
+    "officer_group": "Officer",
+    "admin_group": "Admin",
+    "mode_login": "Login",
+    "mode_register": "Register"
   }
 }

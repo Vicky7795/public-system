@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import api from '../utils/api';
-import { Mail, Lock, ShieldCheck, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Mail, Lock, ShieldCheck, Eye, EyeOff, CheckCircle2, Zap, LogIn } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input } from '../components/ui';
 
@@ -91,11 +91,52 @@ const CitizenLogin = () => {
         }
     };
 
+    const sidePanel = (
+        <div className="space-y-6 pr-2">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-white rounded-xl border border-slate-200">
+                    <img src="/logo.png" alt={t('common.branding.government')} className="h-11 w-11 object-contain" />
+                </div>
+                <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t('common.branding.government')}</p>
+                    <h2 className="text-lg font-bold text-slate-900">{t('common.auth.branding.title')}</h2>
+                </div>
+            </div>
+
+            <div className="space-y-2.5">
+                <h2 className="text-3xl font-extrabold text-slate-900 leading-tight">
+                    {t('common.auth.branding.empowering_text')}
+                </h2>
+                <p className="text-base text-slate-600 leading-relaxed">
+                    {t('common.auth.branding.unified_platform')}
+                </p>
+            </div>
+
+            <div className="space-y-3">
+                <FeatureRow
+                    icon={<ShieldCheck size={20} className="text-[#1E3A8A]" />}
+                    title={t('common.auth.branding.security_title')}
+                    desc={t('common.auth.branding.security_desc')}
+                />
+                <FeatureRow
+                    icon={<CheckCircle2 size={20} className="text-[#15803D]" />}
+                    title={t('common.auth.branding.tracking_title')}
+                    desc={t('common.auth.branding.tracking_desc')}
+                />
+                <FeatureRow
+                    icon={<Zap size={20} className="text-[#D97706]" />}
+                    title={t('common.auth.branding.resolution_title')}
+                    desc={t('common.auth.branding.resolution_desc')}
+                />
+            </div>
+        </div>
+    );
+
     return (
         <AuthLayout
             title={t('common.auth.citizen_login')}
             subtitle={t('common.auth.access_securely')}
-            maxWidth="max-w-md"
+            sidePanel={sidePanel}
         >
             {error && (
                 <div
@@ -213,5 +254,17 @@ const CitizenLogin = () => {
         </AuthLayout>
     );
 };
+
+const FeatureRow = ({ icon, title, desc }) => (
+    <div className="flex items-start gap-3.5 bg-white p-4 rounded-xl border border-slate-200">
+        <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0" aria-hidden="true">
+            {icon}
+        </div>
+        <div>
+            <h3 className="text-sm font-bold text-slate-900">{title}</h3>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{desc}</p>
+        </div>
+    </div>
+);
 
 export default CitizenLogin;

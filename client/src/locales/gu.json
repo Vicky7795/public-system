@@ -13,9 +13,9 @@
       "profile": "પ્રોફાઇલ",
       "citizen_login": "નાગરિક લોગિન",
       "access_securely": "તમારા ખાતામાં સુરક્ષિત રીતે પ્રવેશ કરો",
-      "email_label": "સત્તાવાર આઈડી / ઈમેલ",
+      "email_label": "Email",
       "email_placeholder": "તમારો ઈમેલ દાખલ કરો",
-      "password_label": "પ્રવેશ ઓળખપત્ર",
+      "password_label": "Password",
       "password_placeholder": "••••••••",
       "forgot_password": "પાસવર્ડ ભૂલી ગયા છો?",
       "access_portal_btn": "પોર્ટલ એક્સેસ કરો",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "પૂરું નામ",
       "phone_label": "સંપર્ક નંબર",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ઈમેલ સરનામું",
+      "email_addr_label": "Email",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "સુરક્ષિત પાસવર્ડ",
+      "password_secure_label": "Password",
       "register_btn": "હમણાં નોંધણી કરો",
       "already_have_account": "પહેલેથી ખાતું છે?",
       "sign_in_instead": "તેને બદલે સાઇન ઇન કરો",
@@ -117,7 +117,8 @@
       "quick_links": "Portal Links",
       "citizen_portal": "Citizen Login",
       "officer_desk": "Officer Portal",
-      "track_status": "Track Grievance"
+      "track_status": "Track Grievance",
+      "demo_notice": "Prototype / demo project, not an official government service"
     },
     "not_found": {
       "code": "404",
@@ -329,6 +330,10 @@
     "otp_expired": "OTP has expired. Please request a new one.",
     "enter_otp": "Enter 6-Digit OTP",
     "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
-    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link.",
+    "officer_group": "Officer",
+    "admin_group": "Admin",
+    "mode_login": "Login",
+    "mode_register": "Register"
   }
 }

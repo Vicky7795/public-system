@@ -13,9 +13,9 @@
       "profile": "പ്രൊഫൈൽ",
       "citizen_login": "സിറ്റിസൺ ലോഗിൻ",
       "access_securely": "നിങ്ങളുടെ അക്കൗണ്ട് സുരക്ഷിതമായി പ്രവേശിക്കുക",
-      "email_label": "ഔദ്യോഗിക ഐഡി / ഇമെയിൽ",
+      "email_label": "Email",
       "email_placeholder": "നിങ്ങളുടെ ഇമെയിൽ നൽകുക",
-      "password_label": "ആക്സസ് ക്രെഡൻഷ്യലുകൾ",
+      "password_label": "Password",
       "password_placeholder": "••••••••",
       "forgot_password": "പാസ്‌വേഡ് മറന്നുപോയോ?",
       "access_portal_btn": "പോർട്ടൽ പ്രവേശിക്കുക",
@@ -35,9 +35,9 @@
       "full_name_placeholder": "മുഴുവൻ പേര്",
       "phone_label": "ബന്ധപ്പെടാനുള്ള നമ്പർ",
       "phone_placeholder": "+91-0000000000",
-      "email_addr_label": "ഇമെയിൽ വിലാസം",
+      "email_addr_label": "Email",
       "email_addr_placeholder": "yourname@domain.gov",
-      "password_secure_label": "സുരക്ഷിതമായ പാസ്‌വേഡ്",
+      "password_secure_label": "Password",
       "register_btn": "ഇപ്പോൾ രജിസ്റ്റർ ചെയ്യുക",
       "already_have_account": "നിലവിൽ അക്കൗണ്ട് ഉണ്ടോ?",
       "sign_in_instead": "പകരം സൈൻ ഇൻ ചെയ്യുക",
@@ -117,7 +117,8 @@
       "quick_links": "Portal Links",
       "citizen_portal": "Citizen Login",
       "officer_desk": "Officer Portal",
-      "track_status": "Track Grievance"
+      "track_status": "Track Grievance",
+      "demo_notice": "Prototype / demo project, not an official government service"
     },
     "not_found": {
       "code": "404",
@@ -329,6 +330,10 @@
     "otp_expired": "OTP has expired. Please request a new one.",
     "enter_otp": "Enter 6-Digit OTP",
     "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
-    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link.",
+    "officer_group": "Officer",
+    "admin_group": "Admin",
+    "mode_login": "Login",
+    "mode_register": "Register"
   }
 }
