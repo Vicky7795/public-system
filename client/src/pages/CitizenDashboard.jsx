@@ -107,31 +107,31 @@ const CitizenDashboard = () => {
                     <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
                         <Link
                             to="/track"
-                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-sm hover:bg-slate-50 transition-colors inline-flex items-center justify-center gap-2"
                         >
                             <Search size={18} aria-hidden="true" />
                             <span>{t('dashboard.track_complaint')}</span>
                         </Link>
                         <Link
                             to="/submit"
-                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2"
                         >
                             <Plus size={18} aria-hidden="true" />
-                            <span>{t('dashboard.file_complaint')}</span>
+                            <span>{t('dashboard.submit_new_btn', 'Submit new complaint')}</span>
                         </Link>
                     </div>
                 </div>
 
-                {/* 4 Summary Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                {/* 4 Summary Cards: Total, Pending (amber), In progress (blue), Resolved (green) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                     <SummaryCard label={t('dashboard.metrics.total')} value={complaints.length} color="blue" icon={<ClipboardList size={22} />} />
                     <SummaryCard label={t('dashboard.metrics.pending', 'Pending')} value={pendingCount} color="amber" icon={<Clock size={22} />} />
-                    <SummaryCard label={t('dashboard.metrics.in_progress')} value={inProgressCount} color="orange" icon={<Activity size={22} />} />
+                    <SummaryCard label={t('dashboard.metrics.in_progress')} value={inProgressCount} color="blue" icon={<Activity size={22} />} />
                     <SummaryCard label={t('dashboard.metrics.resolved')} value={resolvedCount} color="green" icon={<CheckCircle2 size={22} />} />
                 </div>
 
                 {/* Filters Row */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center">
                     <div className="flex-1 relative flex items-center">
                         <Search className="absolute left-3.5 text-slate-400 pointer-events-none" size={18} aria-hidden="true" />
                         <input
@@ -198,8 +198,14 @@ const CitizenDashboard = () => {
                 </div>
 
                 {/* Complaints List / Table */}
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div className="hidden lg:grid grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="tricolor-bar" aria-hidden="true" />
+                    <div className="px-5 sm:px-6 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                        <h2 className="text-sm font-bold text-slate-900">
+                            {t('dashboard.recent_title', 'Recent Complaints')}
+                        </h2>
+                    </div>
+                    <div className="hidden lg:grid grid-cols-12 bg-slate-50 border-b border-slate-200 px-6 py-3 text-xs font-bold text-slate-600 uppercase tracking-wider">
                         <div className="col-span-2">{t('dashboard.table.ticket_id')}</div>
                         <div className="col-span-4">{t('dashboard.table.subject')}</div>
                         <div className="col-span-2">{t('dashboard.table.priority')}</div>

@@ -123,8 +123,8 @@ const SubmitComplaint = () => {
     if (successData) {
         return (
             <main className="flex-1 bg-slate-50 py-10 px-4">
-                <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-                    <div className="h-2 bg-[#15803D]" />
+                <div className="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 overflow-hidden">
+                    <div className="tricolor-bar" aria-hidden="true" />
                     <div className="p-6 sm:p-8 text-center">
                         <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-5">
                             <CheckCircle2 className="text-[#15803D]" size={36} aria-hidden="true" />

@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-    Search, Loader2, CheckCircle2, Clock, AlertCircle,
-    Download, Phone, MessageSquare, RefreshCcw, Star, X, Copy, Check
+    Search, Check, Clock, AlertCircle,
+    Download, Phone, MessageSquare, RefreshCcw, Star, X, Copy, CheckCircle2
 } from 'lucide-react';
 import api from '../utils/api';
 import BackButton from '../components/BackButton';
@@ -113,13 +113,18 @@ const TrackTicket = () => {
 
     const currentStep = result ? (statusStepMap[result.status] ?? 0) : 0;
     const dept = result?.departmentId;
+    const wardText =
+        result?.location?.structured?.area ||
+        result?.location?.landmark ||
+        result?.location?.address ||
+        '—';
 
     return (
         <main className="flex-1 bg-slate-50 py-8 pb-16 px-4 sm:px-6">
             <div className="w-full max-w-2xl mx-auto space-y-6">
                 <BackButton fallbackPath="/dashboard" className="!mb-0" />
 
-                {/* Search Header */}
+                {/* Search Card */}
                 <Card accentTop>
                     <CardBody className="space-y-4">
                         <div>
@@ -165,24 +170,21 @@ const TrackTicket = () => {
                 </Card>
 
                 {error && (
-                    <div role="alert" className="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 flex gap-3 items-start">
+                    <div role="alert" className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-4 flex gap-3 items-start">
                         <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
                         <span className="text-sm font-medium">{error}</span>
                     </div>
                 )}
 
                 {result && (
-                    <Card>
-                        {/* Header */}
-                        <div className="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                                    {t('track.reference_label')}
-                                </span>
+                    <Card accentTop>
+                        {/* Summary Header */}
+                        <div className="p-5 sm:p-6 border-b border-slate-200 bg-slate-50/70 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
-                                    <h2 className="text-xl font-extrabold text-slate-900 font-mono tracking-tight">
+                                    <span className="font-mono text-base font-extrabold text-[#1E3A8A] bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg">
                                         #{result.ticketId}
-                                    </h2>
+                                    </span>
                                     <button
                                         type="button"
                                         onClick={handleCopy}
@@ -193,65 +195,99 @@ const TrackTicket = () => {
                                         <span>{copied ? t('track.copied_id', 'Copied') : t('track.copy_id', 'Copy ID')}</span>
                                     </button>
                                 </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <PriorityBadge priority={result.priorityLevel || result.priority} />
+                                    <StatusBadge status={result.status} />
+                                </div>
                             </div>
-                            <StatusBadge status={result.status} />
+
+                            {result.title && (
+                                <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                                    {result.title}
+                                </h2>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
+                                <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                                    <span className="text-slate-500 block">{t('track.category_label')}</span>
+                                    <span className="font-semibold text-slate-900">{result.category || 'General'}</span>
+                                </div>
+                                <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                                    <span className="text-slate-500 block">{t('track.ward_label', 'Ward / Area')}</span>
+                                    <span className="font-semibold text-slate-900 line-clamp-1">{wardText}</span>
+                                </div>
+                                <div className="bg-white border border-slate-200 rounded-lg px-3 py-2">
+                                    <span className="text-slate-500 block">{t('track.filed_on_label')}</span>
+                                    <span className="font-semibold text-slate-900">{new Date(result.createdAt).toLocaleDateString()}</span>
+                                </div>
+                            </div>
                         </div>
 
                         <CardBody className="space-y-7">
-                            {/* Visual Progress Stepper */}
-                            <div aria-label="Grievance progress" className="py-2">
-                                <ol className="grid grid-cols-3 gap-2 relative">
+                            {/* Vertical Status Timeline: done=green check, current=blue, future=empty circle */}
+                            <div aria-label="Status timeline">
+                                <ol className="space-y-0">
                                     {STEPS.map((stepLabel, i) => {
-                                        const isDone = currentStep > i;
-                                        const isActive = currentStep === i;
+                                        const isResolvedDone = result.status === 'RESOLVED' && i === STEPS.length - 1;
+                                        const isDone = currentStep > i || isResolvedDone;
+                                        const isCurrent = !isResolvedDone && currentStep === i;
+                                        const isLast = i === STEPS.length - 1;
+
                                         return (
-                                            <li key={stepLabel} className="flex flex-col items-center text-center relative">
-                                                {i < STEPS.length - 1 && (
+                                            <li key={stepLabel} className="relative flex items-start gap-4 pb-6 last:pb-0">
+                                                {!isLast && (
                                                     <div
                                                         aria-hidden="true"
-                                                        className={`hidden sm:block absolute top-5 left-1/2 w-full h-0.5 ${
-                                                            currentStep > i ? 'bg-[#15803D]' : 'bg-slate-200'
+                                                        className={`absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 ${
+                                                            isDone ? 'bg-[#15803D]' : 'bg-slate-200'
                                                         }`}
                                                     />
                                                 )}
+
                                                 <div
-                                                    className={`relative z-10 w-10 h-10 rounded-full flex items-center justify-center border-2 text-sm font-bold transition-colors ${
+                                                    className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center border-2 shrink-0 ${
                                                         isDone
                                                             ? 'bg-[#15803D] border-[#15803D] text-white'
-                                                            : isActive
-                                                                ? 'bg-[#1E3A8A] border-[#1E3A8A] text-white'
-                                                                : 'bg-white border-slate-300 text-slate-500'
+                                                            : isCurrent
+                                                                ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                                                                : 'bg-white border-slate-300 text-transparent'
                                                     }`}
                                                 >
-                                                    {isDone ? <CheckCircle2 size={18} /> : i + 1}
+                                                    {isDone ? (
+                                                        <Check size={16} strokeWidth={3} aria-hidden="true" />
+                                                    ) : isCurrent ? (
+                                                        <span className="w-2.5 h-2.5 rounded-full bg-white" />
+                                                    ) : (
+                                                        <span className="w-2 h-2 rounded-full bg-transparent" />
+                                                    )}
                                                 </div>
-                                                <span
-                                                    className={`text-xs mt-2 font-semibold leading-snug ${
-                                                        isDone || isActive ? 'text-slate-900' : 'text-slate-500'
-                                                    }`}
-                                                >
-                                                    {stepLabel}
-                                                </span>
+
+                                                <div className="pt-1">
+                                                    <p className={`text-sm font-bold leading-none ${
+                                                        isDone ? 'text-[#15803D]' : isCurrent ? 'text-[#1E3A8A]' : 'text-slate-500'
+                                                    }`}>
+                                                        {stepLabel}
+                                                    </p>
+                                                    <p className="text-xs text-slate-500 mt-1">
+                                                        {i === 0 && new Date(result.createdAt).toLocaleDateString()}
+                                                        {i === 1 && (result.officer ? result.officer.name : t('status.in_progress'))}
+                                                        {i === 2 && (isResolvedDone ? t('status.resolved') : `${t('track.sla_label')}: ${new Date(result.slaDeadline).toLocaleDateString()}`)}
+                                                    </p>
+                                                </div>
                                             </li>
                                         );
                                     })}
                                 </ol>
                             </div>
 
-                            {/* Metadata Rows */}
-                            <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl px-4 bg-white">
-                                <RowItem label={t('track.category_label')} value={result.category || 'General'} />
-                                <RowItem
-                                    label={t('track.priority_label')}
-                                    value={<PriorityBadge priority={result.priorityLevel} />}
-                                />
-                                <RowItem label={t('track.filed_on_label')} value={new Date(result.createdAt).toLocaleDateString()} />
+                            {/* Full Location & SLA Details */}
+                            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4 bg-white">
                                 <RowItem label={t('track.sla_label')} value={new Date(result.slaDeadline).toLocaleDateString()} />
                                 <RowItem label={t('track.location_label')} value={result.location?.address} isAddress />
                             </div>
 
                             {/* Department Contact Card */}
-                            <div id="dept-contact-card" className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                            <div id="dept-contact-card" className="bg-slate-50 border border-slate-200 rounded-xl p-5">
                                 <div className="flex items-center gap-2 mb-3 text-slate-600">
                                     <Phone size={15} aria-hidden="true" />
                                     <span className="text-xs font-bold uppercase tracking-wider">{t('track.dept_contact_label')}</span>
@@ -352,7 +388,7 @@ const TrackTicket = () => {
 
                             {/* Feedback / Reopen */}
                             {result.status === 'RESOLVED' && !result.rating && (
-                                <div className="p-5 bg-blue-50/70 rounded-2xl border border-blue-200 text-center space-y-4 no-print">
+                                <div className="p-5 bg-blue-50/70 rounded-xl border border-blue-200 text-center space-y-4 no-print">
                                     <h4 className="font-bold text-slate-900 text-base">{t('track.rate_title')}</h4>
                                     <div className="flex justify-center gap-2">
                                         {[1, 2, 3, 4, 5].map((s) => (
