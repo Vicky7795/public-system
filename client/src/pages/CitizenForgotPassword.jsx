@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Mail, Phone, Lock, CheckCircle2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Mail, CheckCircle2, AlertCircle, Send } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input } from '../components/ui';
 
@@ -11,79 +11,50 @@ const CitizenForgotPassword = () => {
     const queryParams = new URLSearchParams(location.search);
     const prefilledEmail = queryParams.get('email') || '';
 
-    const [formData, setFormData] = useState({
-        email: prefilledEmail,
-        phone: '',
-        newPassword: '',
-        confirmPassword: '',
-        emailOptIn: true,
-    });
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [passwordStrength, setPasswordStrength] = useState(0);
+    const [email, setEmail] = useState(prefilledEmail);
+    const [fieldError, setFieldError] = useState('');
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState({ type: '', message: '' });
     const { t } = useTranslation();
-    const navigate = useNavigate();
 
-    const checkPasswordStrength = (password) => {
-        let strength = 0;
-        if (password.length > 7) strength++;
-        if (/[A-Z]/.test(password) && /[0-9]/.test(password)) strength++;
-        if (/[^A-Za-z0-9]/.test(password)) strength++;
-        return strength;
+    const validate = () => {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            setFieldError(t('common.validation.email_invalid', 'Please enter a valid email address.'));
+            return false;
+        }
+        setFieldError('');
+        return true;
     };
-
-    useEffect(() => {
-        setPasswordStrength(checkPasswordStrength(formData.newPassword));
-    }, [formData.newPassword]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (formData.newPassword !== formData.confirmPassword) {
-            return setStatus({ type: 'error', message: t('common.auth.passwords_mismatch') });
-        }
-        if (passwordStrength < 1) {
-            return setStatus({ type: 'error', message: t('common.auth.password_weak') });
-        }
+        if (!validate()) return;
 
         setLoading(true);
         setStatus({ type: '', message: '' });
 
         try {
-            const { data } = await api.post('/auth/reset-password', {
-                email: formData.email,
-                phone: formData.phone,
-                newPassword: formData.newPassword,
-                emailOptIn: formData.emailOptIn,
+            const { data } = await api.post('/auth/citizen/forgot-password', {
+                email: email.trim(),
             });
-            setStatus({ type: 'success', message: data.message || t('common.auth.reset_success') });
-            setTimeout(() => navigate('/citizen/login'), 3000);
+            setStatus({
+                type: 'success',
+                message: data.message || t('common.auth.reset_link_sent', 'If this email is registered, a reset link has been sent.'),
+            });
         } catch (error) {
-            setStatus({ type: 'error', message: error.response?.data?.message || t('common.auth.reset_failed') });
+            setStatus({
+                type: 'error',
+                message: error.response?.data?.message || t('common.auth.reset_failed'),
+            });
         } finally {
             setLoading(false);
         }
     };
 
-    const getStrengthColor = () => {
-        if (passwordStrength === 0) return 'bg-slate-200';
-        if (passwordStrength === 1) return 'bg-red-500';
-        if (passwordStrength === 2) return 'bg-amber-500';
-        return 'bg-emerald-600';
-    };
-
-    const getStrengthText = () => {
-        if (passwordStrength === 0) return t('common.auth.strength_levels.too_weak');
-        if (passwordStrength === 1) return t('common.auth.strength_levels.weak');
-        if (passwordStrength === 2) return t('common.auth.strength_levels.medium');
-        return t('common.auth.strength_levels.strong');
-    };
-
     return (
         <AuthLayout
             title={t('common.auth.reset_password')}
-            subtitle={t('common.auth.verify_identity')}
+            subtitle={t('common.auth.forgot_email_subtitle', 'Enter your registered email address to receive a password reset link.')}
             fallbackPath="/citizen/login"
             maxWidth="max-w-md"
         >
@@ -105,122 +76,38 @@ const CitizenForgotPassword = () => {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                    <Input
-                        label={t('common.auth.registered_email')}
-                        type="email"
-                        required
-                        autoComplete="email"
-                        icon={<Mail size={18} />}
-                        placeholder={t('common.auth.email_placeholder')}
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    />
-
-                    <label className="inline-flex items-center gap-2.5 mt-3 cursor-pointer min-h-[40px]">
-                        <input
-                            type="checkbox"
-                            className="w-4 h-4 rounded border-slate-300 text-[#1E3A8A] focus:ring-[#1D4ED8]"
-                            checked={formData.emailOptIn}
-                            onChange={(e) => setFormData({ ...formData, emailOptIn: e.target.checked })}
-                        />
-                        <span className="text-xs font-medium text-slate-600">
-                            {t('common.auth.send_confirmation_email')}
-                        </span>
-                    </label>
-                </div>
-
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <Input
-                    label={t('common.auth.phone_label')}
-                    type="tel"
+                    label={t('common.auth.email_label', 'Email')}
+                    type="email"
                     required
-                    autoComplete="tel"
-                    icon={<Phone size={18} />}
-                    placeholder={t('common.auth.phone_placeholder')}
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                />
-
-                <div>
-                    <Input
-                        label={t('common.auth.new_password')}
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        autoComplete="new-password"
-                        icon={<Lock size={18} />}
-                        placeholder={t('common.auth.password_placeholder')}
-                        value={formData.newPassword}
-                        onChange={(e) => setFormData({ ...formData, newPassword: e.target.value })}
-                        rightElement={
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword((prev) => !prev)}
-                                aria-label={showPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
-                            >
-                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                        }
-                    />
-                    {formData.newPassword && (
-                        <div className="mt-2 space-y-1.5">
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-slate-500 font-medium">{t('common.auth.strength')}</span>
-                                <span className={`font-semibold ${passwordStrength === 3 ? 'text-emerald-700' : 'text-slate-600'}`}>
-                                    {getStrengthText()}
-                                </span>
-                            </div>
-                            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-1">
-                                {[1, 2, 3].map((step) => (
-                                    <div
-                                        key={step}
-                                        className={`h-full flex-1 transition-all duration-300 ${step <= passwordStrength ? getStrengthColor() : 'bg-transparent'}`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                <Input
-                    label={t('common.auth.confirm_password')}
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    required
-                    autoComplete="new-password"
-                    icon={<Lock size={18} />}
-                    placeholder={t('common.auth.password_placeholder')}
-                    value={formData.confirmPassword}
-                    error={
-                        formData.confirmPassword && formData.newPassword !== formData.confirmPassword
-                            ? t('common.auth.passwords_mismatch')
-                            : ''
-                    }
-                    onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    rightElement={
-                        <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword((prev) => !prev)}
-                            aria-label={showConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
-                        >
-                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                        </button>
-                    }
+                    autoComplete="email"
+                    icon={<Mail size={18} />}
+                    placeholder={t('common.auth.email_placeholder')}
+                    value={email}
+                    error={fieldError}
+                    onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (fieldError) setFieldError('');
+                    }}
                 />
 
                 <Button
                     type="submit"
                     loading={loading}
-                    disabled={status.type === 'success'}
+                    icon={<Send size={16} />}
                     className="w-full"
                     size="lg"
                 >
-                    {t('common.auth.update_password_btn')}
+                    {t('common.auth.send_reset_link_btn', 'Send Reset Link')}
                 </Button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-slate-200 text-center">
+            <p className="mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-center">
+                {t('common.auth.google_signin_hint', 'Signed up with Google? Use Sign in with Google on the login page.')}
+            </p>
+
+            <div className="mt-5 pt-4 border-t border-slate-200 text-center">
                 <Link
                     to="/citizen/login"
                     className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-semibold text-[#1D4ED8] hover:underline"

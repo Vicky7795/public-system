@@ -460,20 +460,170 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// Reset Password – Officer / Admin
+// In-Memory Rate Limiter (Citizen Forgot / Reset Password)
+// ─────────────────────────────────────────────
+const resetRateLimits = new Map();
+const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const RATE_MAX_ATTEMPTS = 5;
+
+const checkResetRateLimit = (key) => {
+    const now = Date.now();
+    // Periodic cleanup of expired buckets
+    if (resetRateLimits.size > 1000) {
+        for (const [k, entry] of resetRateLimits.entries()) {
+            if (entry.resetAt <= now) resetRateLimits.delete(k);
+        }
+    }
+    const entry = resetRateLimits.get(key);
+    if (!entry || entry.resetAt <= now) {
+        resetRateLimits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+        return true;
+    }
+    if (entry.count >= RATE_MAX_ATTEMPTS) {
+        return false;
+    }
+    entry.count += 1;
+    return true;
+};
+
+// ─────────────────────────────────────────────
+// Forgot Password – Citizen (Secure Token Link)
+// ─────────────────────────────────────────────
+router.post('/citizen/forgot-password', async (req, res) => {
+    try {
+        const rawEmail = req.body?.email;
+        const normalizedEmail = typeof rawEmail === 'string' ? rawEmail.toLowerCase().trim() : '';
+        const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+
+        if (!checkResetRateLimit(`forgot:ip:${clientIp}`) || (normalizedEmail && !checkResetRateLimit(`forgot:email:${normalizedEmail}`))) {
+            return res.status(429).json({ message: 'Too many password reset requests. Please try again later.' });
+        }
+
+        if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
+
+        const frontendUrl = (process.env.FRONTEND_URL || process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
+        if (!frontendUrl) {
+            console.error('[CITIZEN FORGOT PASSWORD CONFIG ERROR]: FRONTEND_URL is not configured.');
+            return res.status(500).json({ message: 'Password reset service is not configured.' });
+        }
+
+        const genericResponse = { message: 'If this email is registered, a reset link has been sent.' };
+        const user = await User.findOne({ email: normalizedEmail });
+
+        // Uniform response for unknown emails or non-Citizen roles
+        if (!user || user.role !== 'Citizen') {
+            return res.json(genericResponse);
+        }
+
+        // Google-only citizen (no password set)
+        if (!user.password && user.googleId) {
+            if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+                try {
+                    const transporter = createTransporter();
+                    await transporter.sendMail({
+                        from: `"Citizen Grievance Portal" <${process.env.EMAIL_USER}>`,
+                        to: user.email,
+                        subject: 'Sign in with Google – Citizen Grievance Portal',
+                        html: `
+                            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                                <div style="background: #1E3A8A; padding: 24px; text-align: center;">
+                                    <h2 style="color: white; margin: 0;">Citizen Grievance Portal</h2>
+                                    <p style="color: #BFDBFE; margin: 4px 0 0;">Public Grievance Redressal System</p>
+                                </div>
+                                <div style="padding: 32px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                                    <h3 style="color: #0f172a;">Google Sign-In Account</h3>
+                                    <p style="color: #475569;">Hello <strong>${user.name}</strong>,</p>
+                                    <p style="color: #475569;">Your account was created using Google Sign-In and does not use a separate password. Use Sign in with Google on the Citizen Login page to access your account.</p>
+                                </div>
+                            </div>
+                        `
+                    });
+                } catch (emailErr) {
+                    console.error('[CITIZEN GOOGLE HINT EMAIL ERROR]:', emailErr.message);
+                }
+            }
+            return res.json(genericResponse);
+        }
+
+        // Generate 32-byte random token; store only its SHA-256 hash
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+        user.resetToken = tokenHash;
+        user.resetTokenExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+        await user.save();
+
+        const resetUrl = `${frontendUrl}/citizen/reset-password?token=${rawToken}`;
+
+        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+            try {
+                const transporter = createTransporter();
+                await transporter.sendMail({
+                    from: `"Citizen Grievance Portal" <${process.env.EMAIL_USER}>`,
+                    to: user.email,
+                    subject: 'Password Reset Request – Citizen Grievance Portal',
+                    html: `
+                        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                            <div style="background: #1E3A8A; padding: 24px; text-align: center;">
+                                <h2 style="color: white; margin: 0;">Citizen Grievance Portal</h2>
+                                <p style="color: #BFDBFE; margin: 4px 0 0;">Public Grievance Redressal System</p>
+                            </div>
+                            <div style="padding: 32px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                                <h3 style="color: #0f172a;">Password Reset Request</h3>
+                                <p style="color: #475569;">Hello <strong>${user.name}</strong>,</p>
+                                <p style="color: #475569;">You requested a password reset for your Citizen account. Click the button below to choose a new password. This link is valid for <strong>30 minutes</strong> and can be used once.</p>
+                                <div style="text-align: center; margin: 32px 0;">
+                                    <a href="${resetUrl}" style="background: #1E3A8A; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 15px;">Reset Password</a>
+                                </div>
+                                <p style="color: #64748b; font-size: 13px;">If you did not request this, please ignore this email. Your password will remain unchanged.</p>
+                            </div>
+                        </div>
+                    `
+                });
+            } catch (emailErr) {
+                console.error('[CITIZEN FORGOT EMAIL ERROR]:', emailErr.message);
+            }
+        }
+
+        return res.json(genericResponse);
+    } catch (err) {
+        console.error('[CITIZEN FORGOT PASSWORD ERROR]:', err.message);
+        return res.status(500).json({ message: 'Failed to process password reset request. Please try again.' });
+    }
+});
+
+// ─────────────────────────────────────────────
+// Reset Password – Citizen / Officer / Admin
 // ─────────────────────────────────────────────
 router.post('/reset-password', async (req, res) => {
     try {
         const { token, newPassword } = req.body;
-        if (!token || !newPassword) return res.status(400).json({ message: 'Token and new password are required' });
+        const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
+        const validTypes = typeof token === 'string' && typeof newPassword === 'string';
+        const tokenHash = validTypes && token ? crypto.createHash('sha256').update(token).digest('hex') : '';
+
+        if (!checkResetRateLimit(`reset:ip:${clientIp}`) || (tokenHash && !checkResetRateLimit(`reset:tok:${tokenHash}`))) {
+            return res.status(429).json({ message: 'Too many password reset attempts. Please try again later.' });
+        }
+
+        if (!validTypes || !token || !newPassword) return res.status(400).json({ message: 'Token and new password are required' });
         if (newPassword.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters' });
 
         const user = await User.findOne({
-            resetToken: token,
+            $or: [{ resetToken: tokenHash }, { resetToken: token }],
             resetTokenExpiry: { $gt: new Date() } // not expired
         });
 
         if (!user) return res.status(400).json({ message: 'Reset link is invalid or has expired. Please request a new one.' });
+
+        if (user.googleId && !user.password) {
+            user.resetToken = undefined;
+            user.resetTokenExpiry = undefined;
+            await user.save();
+            return res.status(400).json({ message: 'Use Sign in with Google' });
+        }
 
         // Hash and save new password
         const hashedPassword = await bcrypt.hash(newPassword, 12);
@@ -484,7 +634,7 @@ router.post('/reset-password', async (req, res) => {
 
         res.json({ message: 'Password reset successfully. You can now login with your new password.' });
     } catch (err) {
-        console.error('[RESET PASSWORD ERROR]:', err);
+        console.error('[RESET PASSWORD ERROR]:', err.message);
         res.status(500).json({ message: 'Failed to reset password. Please try again.' });
     }
 });

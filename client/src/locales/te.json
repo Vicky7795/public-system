@@ -88,7 +88,14 @@
       "officer_login_link": "Officer login",
       "citizen_login_link": "Back to Citizen login",
       "audit_notice": "All portal activity is logged for security audit.",
-      "authorized_staff_only": "Authorized department staff only"
+      "authorized_staff_only": "Authorized department staff only",
+      "forgot_email_subtitle": "Enter your registered email address to receive a password reset link.",
+      "send_reset_link_btn": "Send Reset Link",
+      "google_signin_hint": "Signed up with Google? Use Sign in with Google on the login page.",
+      "reset_link_sent": "If this email is registered, a reset link has been sent.",
+      "set_new_password_subtitle": "Choose a new password for your Citizen account.",
+      "reset_link_invalid": "Invalid or missing reset link. Please request a new one.",
+      "reset_link_expired_action": "Request New Reset Link"
     },
     "branding": {
       "government": "భారత ప్రభుత్వం",

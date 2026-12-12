@@ -9,6 +9,7 @@ import Footer from './components/Footer';
 const CitizenLogin = lazy(() => import('./pages/CitizenLogin'));
 const CitizenRegister = lazy(() => import('./pages/CitizenRegister'));
 const CitizenForgotPassword = lazy(() => import('./pages/CitizenForgotPassword'));
+const CitizenResetPassword = lazy(() => import('./pages/CitizenResetPassword'));
 const OfficerPortal = lazy(() => import('./pages/OfficerPortal'));
 const OfficerForgotPassword = lazy(() => import('./pages/OfficerForgotPassword'));
 const OfficerResetPassword = lazy(() => import('./pages/OfficerResetPassword'));
@@ -33,6 +34,7 @@ function AppContent() {
     '/citizen/login',
     '/citizen/register',
     '/citizen/forgot-password',
+    '/citizen/reset-password',
     '/officer/login',
     '/officer/register',
     '/officer/forgot-password',
@@ -52,6 +54,7 @@ function AppContent() {
             <Route path="/citizen/login" element={<CitizenLogin />} />
             <Route path="/citizen/register" element={<CitizenRegister />} />
             <Route path="/citizen/forgot-password" element={<CitizenForgotPassword />} />
+            <Route path="/citizen/reset-password" element={<CitizenResetPassword />} />
 
             {/* Officer Portal (Unified) */}
             <Route path="/officer/login" element={<OfficerPortal />} />
