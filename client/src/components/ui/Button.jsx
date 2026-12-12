@@ -2,10 +2,10 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 
 const VARIANTS = {
-    primary: 'bg-[#1E3A8A] text-white hover:bg-[#1D4ED8] shadow-sm border border-transparent',
-    secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 shadow-sm',
-    danger: 'bg-[#B91C1C] text-white hover:bg-red-800 shadow-sm border border-transparent',
-    success: 'bg-[#15803D] text-white hover:bg-green-800 shadow-sm border border-transparent',
+    primary: 'bg-[#1E3A8A] text-white hover:bg-[#1D4ED8] border border-transparent',
+    secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50',
+    danger: 'bg-[#B91C1C] text-white hover:bg-red-800 border border-transparent',
+    success: 'bg-[#15803D] text-white hover:bg-green-800 border border-transparent',
     ghost: 'bg-transparent text-slate-700 hover:bg-slate-100 border border-transparent',
 };
 

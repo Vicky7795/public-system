@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const Card = ({ children, className = '', accentTop = false }) => (
-    <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden ${className}`}>
+    <div className={`bg-white border border-slate-200 rounded-xl overflow-hidden ${className}`}>
         {accentTop && <div className="tricolor-bar" />}
         {children}
     </div>

@@ -80,7 +80,15 @@
         "resolution_title": "శీఘ్ర పరిష్కారం",
         "resolution_desc": "ప్రతి దరఖాస్తును సమర్థవంతంగా ప్రాసెస్ చేయడం.",
         "footer": "© 2026 ప్రజా సేవల మంత్రిత్వ శాఖ • డిజిటల్ ఇండియా"
-      }
+      },
+      "login_btn_short": "Log in",
+      "create_account_btn": "Create account",
+      "or_divider": "or",
+      "new_here": "New here?",
+      "officer_login_link": "Officer login",
+      "citizen_login_link": "Back to Citizen login",
+      "audit_notice": "All portal activity is logged for security audit.",
+      "authorized_staff_only": "Authorized department staff only"
     },
     "branding": {
       "government": "భారత ప్రభుత్వం",
@@ -169,7 +177,9 @@
     "empty_desc": "File your first grievance to receive a tracking ID and real-time status updates.",
     "previous": "Previous",
     "next": "Next",
-    "showing_of": "Showing {{shown}} of {{total}} records"
+    "showing_of": "Showing {{shown}} of {{total}} records",
+    "recent_title": "Recent Complaints",
+    "submit_new_btn": "Submit new complaint"
   },
   "submit": {
     "title": "అధికారిక ఫిర్యాదు చేయండి",
@@ -276,7 +286,9 @@
     "awaiting_officer": "An officer from the concerned department will be assigned shortly.",
     "feedback_thanks": "Thank you for your feedback!",
     "reopen_failed": "Could not reopen grievance. Please try again.",
-    "feedback_failed": "Could not submit feedback. Please try again."
+    "feedback_failed": "Could not submit feedback. Please try again.",
+    "ward_label": "Ward / Area",
+    "issue_title_label": "Issue"
   },
   "priority": {
     "high": "ఎక్కువ",

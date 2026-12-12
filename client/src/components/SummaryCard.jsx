@@ -34,7 +34,7 @@ const SummaryCard = ({ label, value, color = 'blue', icon, helper }) => {
     const config = configs[color] || configs.blue;
 
     return (
-        <div className={`bg-white border border-slate-200 ${config.border} border-l-4 p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow`}>
+        <div className={`bg-white border border-slate-200 ${config.border} border-l-4 p-5 rounded-xl`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5 leading-snug">

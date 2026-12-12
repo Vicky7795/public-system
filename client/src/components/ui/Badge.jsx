@@ -6,7 +6,6 @@ const BADGE_VARIANTS = {
     neutral: 'bg-slate-100 text-slate-700 border-slate-200',
     info: 'bg-blue-50 text-blue-800 border-blue-200',
     warning: 'bg-amber-50 text-amber-800 border-amber-200',
-    orange: 'bg-orange-50 text-orange-800 border-orange-200',
     success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     danger: 'bg-red-50 text-red-800 border-red-200',
     dangerSolid: 'bg-red-700 text-white border-red-800',
@@ -21,6 +20,7 @@ export const Badge = ({ children, variant = 'neutral', icon, className = '' }) =
     </span>
 );
 
+/* Status mapping: pending = amber, in progress = blue, resolved = green, overdue/escalated = red */
 export const StatusBadge = ({ status, className = '' }) => {
     const { t } = useTranslation();
 
@@ -41,7 +41,7 @@ export const StatusBadge = ({ status, className = '' }) => {
             label: t('status.assigned', 'Assigned'),
         },
         IN_PROGRESS: {
-            variant: 'orange',
+            variant: 'info',
             icon: <Activity size={12} aria-hidden="true" />,
             label: t('status.in_progress', 'In Progress'),
         },
