@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { LogOut, Menu, X, LayoutDashboard, Search, PlusCircle, Home, UserCircle, Briefcase } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,12 @@ const Navbar = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [openPath, setOpenPath] = useState(null);
+    const isMenuOpen = openPath === location.pathname;
+    const setIsMenuOpen = (val) => {
+        const next = typeof val === 'function' ? val(isMenuOpen) : val;
+        setOpenPath(next ? location.pathname : null);
+    };
 
     const token = localStorage.getItem('token');
     let user = null;
@@ -18,10 +23,6 @@ const Navbar = () => {
     } catch {
         user = null;
     }
-
-    useEffect(() => {
-        setIsMenuOpen(false);
-    }, [location.pathname]);
 
     const handleLogout = () => {
         localStorage.removeItem('token');

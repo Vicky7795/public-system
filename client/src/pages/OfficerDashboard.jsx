@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import {
@@ -44,7 +44,7 @@ const OfficerDashboard = () => {
         }
     }, [navigate]);
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
             setFetchError('');
             const res = await api.get('/complaints/officer/complaints');
@@ -69,13 +69,13 @@ const OfficerDashboard = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [user?._id, user?.id]);
 
     useEffect(() => {
         fetchData();
         const interval = setInterval(fetchData, 60000);
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchData]);
 
     useEffect(() => {
         if (!user?.department) return;
@@ -98,7 +98,7 @@ const OfficerDashboard = () => {
             socket.off('status_update');
             socket.disconnect();
         };
-    }, [user?.department]);
+    }, [user?.department, fetchData]);
 
     useEffect(() => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 300);
