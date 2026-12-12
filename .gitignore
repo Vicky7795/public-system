@@ -23,6 +23,9 @@ android-webview/local.properties
 *.log
 npm-debug.log*
 
+# Database backups (contains personal data)
+backups/
+
 # Misc
 .DS_Store
 Thumbs.db
