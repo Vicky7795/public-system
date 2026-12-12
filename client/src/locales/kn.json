@@ -128,6 +128,13 @@
       "clear_filters": "Clear Filters",
       "show_password": "Show password",
       "hide_password": "Hide password"
+    },
+    "validation": {
+      "email_invalid": "Please enter a valid email address.",
+      "phone_invalid": "Please enter a valid 10-digit phone number.",
+      "password_min": "Password must be at least 6 characters.",
+      "passwords_mismatch": "Passwords do not match.",
+      "required_field": "This field is required."
     }
   },
   "dashboard": {
@@ -272,5 +279,44 @@
     "high": "ಹೆಚ್ಚು",
     "medium": "ಮಧ್ಯಮ",
     "low": "ಕಡಿಮೆ"
+  },
+  "officer_auth": {
+    "portal_subtitle": "Duty Desk Entry Portal",
+    "tabs": {
+      "officer_login": "Officer Login",
+      "officer_register": "Officer Register",
+      "admin_login": "Admin Login",
+      "admin_register": "Admin Register"
+    },
+    "official_email": "Official Email ID",
+    "secret_key": "Secret Access Key",
+    "secret_key_placeholder": "Enter provided access key",
+    "department": "Department",
+    "select_department": "Select Department",
+    "contact_number": "Contact Number",
+    "remember_me": "Remember me",
+    "forgot_password": "Forgot Password?",
+    "login_btn": "Sign In to Desk",
+    "register_duty_btn": "Register for Duty",
+    "secure_safe": "Encrypted & Secure",
+    "gov_verified": "Government Verified",
+    "recovery_title": "Password Recovery",
+    "recovery_subtitle": "Officer & Admin Account Reset",
+    "otp_title": "OTP Verification",
+    "new_pwd_title": "Set New Password",
+    "done_title": "Password Reset Complete",
+    "send_otp_hint": "Enter your registered official email to receive a 6-digit verification code.",
+    "send_otp": "Send OTP",
+    "verify_otp": "Verify OTP",
+    "resend_otp": "Resend OTP",
+    "reset_pwd_btn": "Reset Password",
+    "back_to_login": "Back to Officer Login",
+    "go_to_login": "Go to Login",
+    "otp_sent_to": "Verification code sent to",
+    "otp_expires_in": "OTP expires in",
+    "otp_expired": "OTP has expired. Please request a new one.",
+    "enter_otp": "Enter 6-Digit OTP",
+    "reset_complete_desc": "Your password has been updated successfully. You can now sign in with your new credentials.",
+    "invalid_token": "Invalid or missing reset token. Please request a new reset link."
   }
 }
