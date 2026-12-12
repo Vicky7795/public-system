@@ -232,7 +232,7 @@ const CitizenLogin = () => {
                 )}
             </form>
 
-            <div className="mt-6 pt-5 border-t border-slate-200 text-center space-y-2">
+            <div className="mt-6 pt-5 border-t border-slate-200 text-center">
                 <p className="text-xs text-slate-600">
                     {t('common.auth.new_here', 'New here?')}{' '}
                     <Link
@@ -242,14 +242,6 @@ const CitizenLogin = () => {
                         {t('common.auth.create_account_link')}
                     </Link>
                 </p>
-                <div>
-                    <Link
-                        to="/officer/login"
-                        className="inline-flex items-center justify-center min-h-[36px] text-xs font-semibold text-slate-600 hover:text-[#1E3A8A] hover:underline"
-                    >
-                        {t('common.auth.officer_login_link', 'Officer login')}
-                    </Link>
-                </div>
             </div>
         </AuthLayout>
     );

@@ -430,16 +430,15 @@ const OfficerPortal = () => {
 
             {renderForm()}
 
-            <div className="mt-5 pt-4 border-t border-slate-200 text-center space-y-2">
-                <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                    {t('common.auth.audit_notice', 'All portal activity is logged for security audit.')}
-                </p>
-                <Link
-                    to="/citizen/login"
-                    className="inline-flex items-center justify-center min-h-[36px] text-xs font-semibold text-[#1D4ED8] hover:underline"
-                >
-                    {t('common.auth.citizen_login_link', 'Back to Citizen login')}
-                </Link>
+            <div className="flex items-center justify-center gap-6 mt-6 pt-5 border-t border-slate-200 text-xs font-semibold text-slate-600">
+                <div className="flex items-center gap-1.5">
+                    <ShieldCheck size={16} className="text-emerald-700" aria-hidden="true" />
+                    <span>{t('officer_auth.secure_safe', 'Encrypted & Secure')}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <Shield size={16} className="text-[#1E3A8A]" aria-hidden="true" />
+                    <span>{t('officer_auth.gov_verified', 'Government Verified')}</span>
+                </div>
             </div>
         </AuthLayout>
     );
