@@ -87,6 +87,47 @@
       "system_name": "AI ਪਬਲਿਕ ਸ਼ਿਕਾਇਤ ਪ੍ਰਣਾਲੀ",
       "portal_version": "ਸਿਟੀਜ਼ਨ ਪੋਰਟਲ • v2.0",
       "copyright": "© 2026 • ਭਾਰਤ ਸਰਕਾਰ • ਪਬਲਿਕ ਸ਼ਿਕਾਇਤ ਨਿਵਾਰਨ ਪ੍ਰਣਾਲੀ"
+    },
+    "nav": {
+      "home": "Home",
+      "track_ticket": "Track Ticket",
+      "submit_grievance": "File Grievance",
+      "citizen_login": "Citizen Login",
+      "officer_portal": "Officer Portal",
+      "open_menu": "Open navigation menu",
+      "close_menu": "Close navigation menu",
+      "notifications": "Notifications",
+      "language": "Select language",
+      "back": "Back",
+      "mark_all_read": "Mark all read",
+      "no_notifications": "No recent notifications",
+      "notifications_title": "Notifications"
+    },
+    "footer": {
+      "tagline": "Unified Citizen Grievance Redressal Portal",
+      "support_note": "24x7 Digital Grievance Tracking & Automated SLA Monitoring",
+      "quick_links": "Portal Links",
+      "citizen_portal": "Citizen Login",
+      "officer_desk": "Officer Portal",
+      "track_status": "Track Grievance"
+    },
+    "not_found": {
+      "code": "404",
+      "title": "Page Not Found",
+      "description": "The page you are looking for may have been moved, removed, or the link is incorrect.",
+      "go_home": "Go to Home",
+      "go_dashboard": "Go to Dashboard"
+    },
+    "actions": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "close": "Close",
+      "retry": "Retry",
+      "clear_filters": "Clear Filters",
+      "show_password": "Show password",
+      "hide_password": "Hide password"
     }
   },
   "dashboard": {
@@ -103,7 +144,8 @@
     "metrics": {
       "total": "ਕੁੱਲ ਸ਼ਿਕਾਇਤਾਂ",
       "in_progress": "ਚੱਲ ਰਹੀ ਹੈ",
-      "resolved": "ਹੱਲ ਕੀਤੀਆਂ ਸ਼ਿਕਾਇਤਾਂ"
+      "resolved": "ਹੱਲ ਕੀਤੀਆਂ ਸ਼ਿਕਾਇਤਾਂ",
+      "pending": "Pending"
     },
     "filters": {
       "all_statuses": "ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ",
@@ -115,7 +157,12 @@
       "priority": "ਤਰਜੀਹ",
       "status": "ਸਥਿਤੀ",
       "actions": "ਕਾਰਵਾਈਆਂ"
-    }
+    },
+    "empty_title": "No grievances filed yet",
+    "empty_desc": "File your first grievance to receive a tracking ID and real-time status updates.",
+    "previous": "Previous",
+    "next": "Next",
+    "showing_of": "Showing {{shown}} of {{total}} records"
   },
   "submit": {
     "title": "ਸਰਕਾਰੀ ਸ਼ਿਕਾਇਤ ਦਰਜ ਕਰੋ",
@@ -146,7 +193,17 @@
       "location_label": "ਰਜਿਸਟਰਡ ਸਥਾਨ",
       "back_to_dashboard": "ਡੈਸ਼ਬੋਰਡ 'ਤੇ ਜਾਓ",
       "track_status": "ਸਥਿਤੀ ਟ੍ਰੈਕ ਕਰੋ"
-    }
+    },
+    "steps": {
+      "details": "1. Grievance Details",
+      "evidence": "2. Photo Evidence (Optional)",
+      "location": "3. Pinpoint Location"
+    },
+    "char_count": "{{count}} / {{max}} characters",
+    "copy_ticket": "Copy Ticket ID",
+    "copied_ticket": "Copied!",
+    "file_too_large": "Image must be smaller than 5 MB.",
+    "submit_failed": "Submission failed. Please try again."
   },
   "landing": {
     "hero_title_1": "AI ਪਬਲਿਕ ਸ਼ਿਕਾਇਤ",
@@ -168,7 +225,11 @@
     "pending": "ਲੰਬਿਤ",
     "under_review": "ਸਮੀਖਿਆ ਅਧੀਨ",
     "in_progress": "ਚੱਲ ਰਹੀ ਹੈ",
-    "resolved": "ਹੱਲ ਹੋ ਗਈ"
+    "resolved": "ਹੱਲ ਹੋ ਗਈ",
+    "assigned": "Assigned",
+    "reopened": "Reopened",
+    "overdue": "Overdue",
+    "escalated": "Escalated"
   },
   "track": {
     "title": "अपनी ਸਿ਼ਕਾਇਤ ਟ੍ਰੈਕ ਕਰੋ",
@@ -198,7 +259,14 @@
       "submitted": "ਜਮ੍ਹਾਂ ਕੀਤਾ ਗਿਆ",
       "processing": "ਪ੍ਰੋਸੈਸਿੰਗ ਜਾਰੀ ਹੈ",
       "resolved": "ਹੱਲ ਹੋ ਗਈ"
-    }
+    },
+    "copy_id": "Copy ID",
+    "copied_id": "Copied",
+    "search_hint": "Example: GRV-1024 or 6-character ticket code",
+    "awaiting_officer": "An officer from the concerned department will be assigned shortly.",
+    "feedback_thanks": "Thank you for your feedback!",
+    "reopen_failed": "Could not reopen grievance. Please try again.",
+    "feedback_failed": "Could not submit feedback. Please try again."
   },
   "priority": {
     "high": "ਉੱਚ",

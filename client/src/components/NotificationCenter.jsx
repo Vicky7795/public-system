@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import api from '../utils/api';
-import { Bell, X, Info, AlertTriangle, CheckCircle, Clock } from 'lucide-react';
+import { Bell, Info, AlertTriangle, CheckCircle, Clock, X } from 'lucide-react';
 
-const NotificationCenter = () => {
+const NotificationCenter = ({ variant = 'light' }) => {
+    const { t } = useTranslation();
     const [notifications, setNotifications] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
 
     const fetchNotifications = useCallback(async () => {
+        const token = localStorage.getItem('token');
+        if (!token) return;
         try {
             const res = await api.get('/auth/notifications');
-            setNotifications(res.data);
-            setUnreadCount(res.data.filter(n => !n.isRead).length);
+            setNotifications(res.data || []);
+            setUnreadCount((res.data || []).filter((n) => !n.isRead).length);
         } catch (err) {
-            console.error("Failed to fetch notifications:", err);
+            console.error('Failed to fetch notifications:', err);
         }
     }, []);
 
@@ -23,43 +27,66 @@ const NotificationCenter = () => {
             if (isMounted) await fetchNotifications();
         };
         load();
-        const interval = setInterval(load, 30000); // Poll every 30s
+        const interval = setInterval(load, 30000);
         return () => {
             isMounted = false;
             clearInterval(interval);
         };
     }, [fetchNotifications]);
 
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setIsOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen]);
+
     const markAllRead = async () => {
         try {
             await api.post('/auth/notifications/read-all');
-            setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
             setUnreadCount(0);
         } catch (err) {
-            console.error("Failed to mark all as read:", err);
+            console.error('Failed to mark all as read:', err);
         }
     };
 
     const getIcon = (type) => {
         switch (type) {
-            case 'ESCALATION_ALERT': return <AlertTriangle className="text-red-500" size={16} />;
-            case 'SLA_WARNING': return <Clock className="text-orange-500" size={16} />;
-            case 'STATUS_UPDATE': return <CheckCircle className="text-green-500" size={16} />;
-            case 'NEW_ASSIGNMENT': return <Info className="text-blue-500" size={16} />;
-            default: return <Bell className="text-gray-500" size={16} />;
+            case 'ESCALATION_ALERT':
+                return <AlertTriangle className="text-red-600 shrink-0" size={16} aria-hidden="true" />;
+            case 'SLA_WARNING':
+                return <Clock className="text-amber-600 shrink-0" size={16} aria-hidden="true" />;
+            case 'STATUS_UPDATE':
+                return <CheckCircle className="text-emerald-600 shrink-0" size={16} aria-hidden="true" />;
+            case 'NEW_ASSIGNMENT':
+                return <Info className="text-blue-600 shrink-0" size={16} aria-hidden="true" />;
+            default:
+                return <Bell className="text-slate-500 shrink-0" size={16} aria-hidden="true" />;
         }
     };
 
+    const isDark = variant === 'dark';
+
     return (
         <div className="relative">
-            <button 
-                onClick={() => setIsOpen(!isOpen)}
-                className="relative p-2 text-gray-400 hover:text-gray-600 transition-colors"
+            <button
+                type="button"
+                onClick={() => setIsOpen((prev) => !prev)}
+                aria-label={t('common.nav.notifications', 'Notifications')}
+                aria-expanded={isOpen}
+                className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors ${
+                    isDark
+                        ? 'text-blue-100 hover:text-white hover:bg-white/10'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 bg-white'
+                }`}
             >
                 <Bell size={20} />
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-black text-white">
-                        {unreadCount}
+                    <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white leading-none">
+                        {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
             </button>
@@ -67,33 +94,57 @@ const NotificationCenter = () => {
             {isOpen && (
                 <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-                    <div className="absolute right-0 mt-3 w-80 max-h-[500px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 animate-in slide-in-from-top-2 duration-200">
-                        <div className="px-5 py-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
-                            <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest">Notification Feed</h3>
-                            {unreadCount > 0 && (
-                                <button 
-                                    onClick={markAllRead}
-                                    className="text-[9px] font-black text-blue-600 uppercase hover:underline"
+                    <div
+                        role="dialog"
+                        aria-label={t('common.nav.notifications_title', 'Notifications')}
+                        className="fixed sm:absolute right-4 sm:right-0 left-4 sm:left-auto top-[72px] sm:top-full sm:mt-2 sm:w-80 max-h-[75vh] overflow-hidden bg-white rounded-2xl shadow-xl border border-slate-200 z-50 flex flex-col"
+                    >
+                        <div className="px-4 py-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+                            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                                {t('common.nav.notifications_title', 'Notifications')}
+                            </h3>
+                            <div className="flex items-center gap-2">
+                                {unreadCount > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={markAllRead}
+                                        className="text-xs font-semibold text-[#1D4ED8] hover:underline px-2 py-1"
+                                    >
+                                        {t('common.nav.mark_all_read', 'Mark all read')}
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOpen(false)}
+                                    aria-label={t('common.actions.close', 'Close')}
+                                    className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-200/60"
                                 >
-                                    Mark all as Read
+                                    <X size={16} />
                                 </button>
-                            )}
+                            </div>
                         </div>
 
-                        <div className="overflow-y-auto max-h-[400px] divide-y divide-gray-50">
+                        <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
                             {notifications.length === 0 ? (
-                                <div className="p-10 text-center">
-                                    <Bell className="mx-auto text-gray-200 mb-3" size={32} />
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">No Recent Alerts</p>
+                                <div className="p-8 text-center">
+                                    <Bell className="mx-auto text-slate-300 mb-3" size={28} aria-hidden="true" />
+                                    <p className="text-xs font-semibold text-slate-500">
+                                        {t('common.nav.no_notifications', 'No recent notifications')}
+                                    </p>
                                 </div>
                             ) : (
                                 notifications.map((n) => (
-                                    <div key={n._id} className={`p-4 hover:bg-gray-50 transition-colors ${!n.isRead ? 'bg-blue-50/30' : ''}`}>
+                                    <div
+                                        key={n._id}
+                                        className={`p-4 hover:bg-slate-50 transition-colors ${!n.isRead ? 'bg-blue-50/50' : ''}`}
+                                    >
                                         <div className="flex gap-3">
                                             <div className="mt-0.5">{getIcon(n.type)}</div>
-                                            <div className="flex-1">
-                                                <p className="text-xs text-gray-900 leading-relaxed font-medium">{n.message}</p>
-                                                <span className="text-[9px] text-gray-400 mt-1 font-bold uppercase tracking-tighter">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm text-slate-900 leading-relaxed font-medium break-words">
+                                                    {n.message}
+                                                </p>
+                                                <span className="text-xs text-slate-500 mt-1 block">
                                                     {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                 </span>
                                             </div>
@@ -101,10 +152,6 @@ const NotificationCenter = () => {
                                     </div>
                                 ))
                             )}
-                        </div>
-
-                        <div className="p-3 border-t border-gray-50 text-center bg-gray-50/30">
-                            <button className="text-[9px] font-black text-gray-400 uppercase tracking-widest hover:text-gray-600">View All Archive</button>
                         </div>
                     </div>
                 </>

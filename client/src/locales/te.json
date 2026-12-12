@@ -87,6 +87,47 @@
       "system_name": "AI పబ్లిక్ గ్రీవెన్స్ సిస్టమ్",
       "portal_version": "సిటిజన్ పోర్టల్ • v2.0",
       "copyright": "© 2026 • భారత ప్రభుత్వం • పబ్లిక్ గ్రీవెన్స్ రిడ్రెసల్ సిస్టమ్"
+    },
+    "nav": {
+      "home": "Home",
+      "track_ticket": "Track Ticket",
+      "submit_grievance": "File Grievance",
+      "citizen_login": "Citizen Login",
+      "officer_portal": "Officer Portal",
+      "open_menu": "Open navigation menu",
+      "close_menu": "Close navigation menu",
+      "notifications": "Notifications",
+      "language": "Select language",
+      "back": "Back",
+      "mark_all_read": "Mark all read",
+      "no_notifications": "No recent notifications",
+      "notifications_title": "Notifications"
+    },
+    "footer": {
+      "tagline": "Unified Citizen Grievance Redressal Portal",
+      "support_note": "24x7 Digital Grievance Tracking & Automated SLA Monitoring",
+      "quick_links": "Portal Links",
+      "citizen_portal": "Citizen Login",
+      "officer_desk": "Officer Portal",
+      "track_status": "Track Grievance"
+    },
+    "not_found": {
+      "code": "404",
+      "title": "Page Not Found",
+      "description": "The page you are looking for may have been moved, removed, or the link is incorrect.",
+      "go_home": "Go to Home",
+      "go_dashboard": "Go to Dashboard"
+    },
+    "actions": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "close": "Close",
+      "retry": "Retry",
+      "clear_filters": "Clear Filters",
+      "show_password": "Show password",
+      "hide_password": "Hide password"
     }
   },
   "dashboard": {
@@ -103,7 +144,8 @@
     "metrics": {
       "total": "మొత్తం ఫిర్యాదులు",
       "in_progress": "పురోగతిలో ఉంది",
-      "resolved": "పరిష్కరించబడిన చర్యలు"
+      "resolved": "పరిష్కరించబడిన చర్యలు",
+      "pending": "Pending"
     },
     "filters": {
       "all_statuses": "అన్ని స్థితులు",
@@ -115,7 +157,12 @@
       "priority": "ప్రాధాన్యత",
       "status": "స్థితి",
       "actions": "చర్యలు"
-    }
+    },
+    "empty_title": "No grievances filed yet",
+    "empty_desc": "File your first grievance to receive a tracking ID and real-time status updates.",
+    "previous": "Previous",
+    "next": "Next",
+    "showing_of": "Showing {{shown}} of {{total}} records"
   },
   "submit": {
     "title": "అధికారిక ఫిర్యాదు చేయండి",
@@ -149,7 +196,17 @@
       "location_label": "నమోదిత స్థానం",
       "back_to_dashboard": "డాష్‌బోర్డ్‌కు వెళ్లండి",
       "track_status": "స్థితిని ట్రాక్ చేయండి"
-    }
+    },
+    "steps": {
+      "details": "1. Grievance Details",
+      "evidence": "2. Photo Evidence (Optional)",
+      "location": "3. Pinpoint Location"
+    },
+    "char_count": "{{count}} / {{max}} characters",
+    "copy_ticket": "Copy Ticket ID",
+    "copied_ticket": "Copied!",
+    "file_too_large": "Image must be smaller than 5 MB.",
+    "submit_failed": "Submission failed. Please try again."
   },
   "landing": {
     "hero_title_1": "AI పబ్లిక్ గ్రీవెన్స్",
@@ -171,7 +228,11 @@
     "pending": "పెండింగ్‌లో ఉంది",
     "under_review": "సమీక్షలో ఉంది",
     "in_progress": "పురోగతిలో ఉంది",
-    "resolved": "పరిష్కరించబడింది"
+    "resolved": "పరిష్కరించబడింది",
+    "assigned": "Assigned",
+    "reopened": "Reopened",
+    "overdue": "Overdue",
+    "escalated": "Escalated"
   },
   "track": {
     "title": "మీ ఫిర్యాదును ట్రాక్ చేయండి",
@@ -201,7 +262,14 @@
       "submitted": "సమర్పించబడింది",
       "processing": "ప్రాసెసింగ్‌లో ఉంది",
       "resolved": "పరిష్కరించబడింది"
-    }
+    },
+    "copy_id": "Copy ID",
+    "copied_id": "Copied",
+    "search_hint": "Example: GRV-1024 or 6-character ticket code",
+    "awaiting_officer": "An officer from the concerned department will be assigned shortly.",
+    "feedback_thanks": "Thank you for your feedback!",
+    "reopen_failed": "Could not reopen grievance. Please try again.",
+    "feedback_failed": "Could not submit feedback. Please try again."
   },
   "priority": {
     "high": "ఎక్కువ",

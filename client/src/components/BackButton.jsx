@@ -1,49 +1,46 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 
 /**
  * Universal Back Button component for the AI Public Grievance System.
  * Handles browser history navigation with a smart fallback mechanism.
  */
-const BackButton = ({ fallbackPath, className = "" }) => {
+const BackButton = ({ fallbackPath, className = '' }) => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
 
     const handleBack = () => {
-        // Check if we have a history stack within the app
-        // location.key is 'default' for the first page loaded in the app session
         const hasHistory = window.history.length > 1 && location.key !== 'default';
 
         if (hasHistory) {
             navigate(-1);
+        } else if (fallbackPath) {
+            navigate(fallbackPath);
         } else {
-            // Fallback logic if no history is available
-            if (fallbackPath) {
-                navigate(fallbackPath);
-            } else {
-                // Persistent context-aware fallback
-                try {
-                    const user = JSON.parse(localStorage.getItem('user'));
-                    if (user?.role === 'Citizen') navigate('/dashboard');
-                    else if (user?.role === 'Officer') navigate('/officer');
-                    else if (user?.role === 'Admin') navigate('/admin');
-                    else navigate('/');
-                } catch {
-                    navigate('/');
-                }
+            try {
+                const user = JSON.parse(localStorage.getItem('user'));
+                if (user?.role === 'Citizen') navigate('/dashboard');
+                else if (user?.role === 'Officer') navigate('/officer');
+                else if (user?.role === 'Admin') navigate('/admin');
+                else navigate('/');
+            } catch {
+                navigate('/');
             }
         }
     };
 
     return (
         <button
+            type="button"
             onClick={handleBack}
-            className={`flex items-center gap-2 px-4 py-2.5 mb-6 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 hover:text-govBlue transition-all group bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-2xl hover:border-govBlue/30 hover:shadow-2xl hover:shadow-blue-900/10 active:scale-95 shadow-sm ${className}`}
-            aria-label="Go back to previous page"
+            className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-[#1E3A8A] bg-white border border-slate-200 rounded-xl hover:border-slate-300 shadow-sm active:scale-[0.99] transition-all group ${className}`}
+            aria-label={t('common.nav.back', 'Back')}
         >
-            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform duration-300" />
-            <span>Back</span>
+            <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform duration-200" aria-hidden="true" />
+            <span>{t('common.nav.back', 'Back')}</span>
         </button>
     );
 };
