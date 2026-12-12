@@ -276,7 +276,7 @@ const OfficerPortal = () => {
         }
 
         return (
-            <form onSubmit={handleLogin} className="space-y-5">
+            <form onSubmit={handleLogin} className="space-y-4">
                 <Input
                     label={t('officer_auth.official_email', 'Official Email ID')}
                     type="email"
@@ -327,7 +327,7 @@ const OfficerPortal = () => {
                 </label>
 
                 <Button type="submit" loading={loading} className="w-full" size="lg">
-                    {t('officer_auth.login_btn', 'Sign In to Desk')}
+                    {t('officer_auth.login_btn', 'Log in to portal')}
                 </Button>
             </form>
         );
@@ -335,13 +335,13 @@ const OfficerPortal = () => {
 
     return (
         <AuthLayout
-            title={t('officer_auth.portal_subtitle', 'Duty Desk Entry Portal')}
-            subtitle={t('common.auth.access_securely')}
+            title={t('officer_auth.tabs.officer_login', 'Officer login')}
+            subtitle={t('common.auth.authorized_staff_only', 'Authorized department staff only')}
             maxWidth="max-w-lg"
             fallbackPath="/"
+            icon={<Shield size={28} className="text-[#1E3A8A]" aria-hidden="true" />}
         >
-            {/* Segmented Tab Grid (2x2 on mobile, 4-col on sm+) */}
-            <div role="tablist" aria-label="Portal role tabs" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-xl mb-6">
+            <div role="tablist" aria-label="Portal role tabs" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-xl mb-5">
                 {tabs.map((tab) => {
                     const active = activeTab === tab.id;
                     return (
@@ -354,9 +354,9 @@ const OfficerPortal = () => {
                                 setActiveTab(tab.id);
                                 setError('');
                             }}
-                            className={`min-h-[44px] px-2.5 py-2 rounded-lg text-xs font-semibold transition-all text-center leading-tight ${
+                            className={`min-h-[44px] px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors text-center leading-tight ${
                                 active
-                                    ? 'bg-white text-[#1E3A8A] shadow-sm'
+                                    ? 'bg-white text-[#1E3A8A] border border-slate-200'
                                     : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
@@ -378,15 +378,16 @@ const OfficerPortal = () => {
 
             {renderForm()}
 
-            <div className="flex items-center justify-center gap-6 mt-6 pt-5 border-t border-slate-200 text-xs font-semibold text-slate-600">
-                <div className="flex items-center gap-1.5">
-                    <ShieldCheck size={16} className="text-emerald-700" aria-hidden="true" />
-                    <span>{t('officer_auth.secure_safe', 'Encrypted & Secure')}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <Shield size={16} className="text-[#1E3A8A]" aria-hidden="true" />
-                    <span>{t('officer_auth.gov_verified', 'Government Verified')}</span>
-                </div>
+            <div className="mt-5 pt-4 border-t border-slate-200 text-center space-y-2">
+                <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    {t('common.auth.audit_notice', 'All portal activity is logged for security audit.')}
+                </p>
+                <Link
+                    to="/citizen/login"
+                    className="inline-flex items-center justify-center min-h-[36px] text-xs font-semibold text-[#1D4ED8] hover:underline"
+                >
+                    {t('common.auth.citizen_login_link', 'Back to Citizen login')}
+                </Link>
             </div>
         </AuthLayout>
     );

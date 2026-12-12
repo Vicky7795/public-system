@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import api from '../utils/api';
-import { Mail, Lock, ShieldCheck, Eye, EyeOff, CheckCircle2, Zap, LogIn } from 'lucide-react';
+import { Mail, Lock, ShieldCheck, Eye, EyeOff, LogIn } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input } from '../components/ui';
 
@@ -91,56 +91,11 @@ const CitizenLogin = () => {
         }
     };
 
-    const sidePanel = (
-        <div className="space-y-8 pr-4">
-            <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200">
-                    <img src="/logo.png" alt={t('common.branding.government')} className="h-11 w-11 object-contain" />
-                </div>
-                <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t('common.branding.government')}</p>
-                    <h2 className="text-lg font-bold text-slate-900">{t('common.auth.branding.title')}</h2>
-                </div>
-            </div>
-
-            <div className="space-y-3">
-                <h2 className="text-3xl font-extrabold text-slate-900 leading-tight">
-                    {t('common.auth.branding.empowering_text')}
-                </h2>
-                <p className="text-base text-slate-600 leading-relaxed">
-                    {t('common.auth.branding.unified_platform')}
-                </p>
-            </div>
-
-            <div className="space-y-4">
-                <FeatureRow
-                    icon={<ShieldCheck size={20} className="text-[#1E3A8A]" />}
-                    title={t('common.auth.branding.security_title')}
-                    desc={t('common.auth.branding.security_desc')}
-                />
-                <FeatureRow
-                    icon={<CheckCircle2 size={20} className="text-[#15803D]" />}
-                    title={t('common.auth.branding.tracking_title')}
-                    desc={t('common.auth.branding.tracking_desc')}
-                />
-                <FeatureRow
-                    icon={<Zap size={20} className="text-[#D97706]" />}
-                    title={t('common.auth.branding.resolution_title')}
-                    desc={t('common.auth.branding.resolution_desc')}
-                />
-            </div>
-
-            <p className="text-xs font-medium text-slate-500 pt-4 border-t border-slate-200">
-                {t('common.auth.branding.footer')}
-            </p>
-        </div>
-    );
-
     return (
         <AuthLayout
             title={t('common.auth.citizen_login')}
             subtitle={t('common.auth.access_securely')}
-            sidePanel={sidePanel}
+            maxWidth="max-w-md"
         >
             {error && (
                 <div
@@ -152,7 +107,7 @@ const CitizenLogin = () => {
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <Input
                     label={t('common.auth.email_label')}
                     type="email"
@@ -208,7 +163,7 @@ const CitizenLogin = () => {
                     className="w-full"
                     size="lg"
                 >
-                    {t('common.auth.access_portal_btn')}
+                    {t('common.auth.login_btn_short', 'Log in')}
                 </Button>
 
                 {googleClientId && (
@@ -218,7 +173,7 @@ const CitizenLogin = () => {
                                 <div className="w-full border-t border-slate-200" />
                             </div>
                             <div className="relative flex justify-center text-xs font-medium text-slate-500">
-                                <span className="bg-white px-3">{t('common.auth.trusted_verification')}</span>
+                                <span className="bg-white px-3">{t('common.auth.or_divider', 'or')}</span>
                             </div>
                         </div>
 
@@ -228,7 +183,7 @@ const CitizenLogin = () => {
                                 onError={() => setError(t('common.auth.google_failed'))}
                                 theme="outline"
                                 shape="pill"
-                                text="signin_with"
+                                text="continue_with"
                                 width="280"
                             />
                         </div>
@@ -236,31 +191,27 @@ const CitizenLogin = () => {
                 )}
             </form>
 
-            <div className="mt-7 pt-5 border-t border-slate-200 text-center space-y-2">
-                <p className="text-xs font-medium text-slate-600">
-                    {t('common.auth.new_platform')}
+            <div className="mt-6 pt-5 border-t border-slate-200 text-center space-y-2">
+                <p className="text-xs text-slate-600">
+                    {t('common.auth.new_here', 'New here?')}{' '}
+                    <Link
+                        to="/citizen/register"
+                        className="font-bold text-[#1D4ED8] hover:text-[#1E3A8A] hover:underline inline-flex items-center min-h-[36px]"
+                    >
+                        {t('common.auth.create_account_link')}
+                    </Link>
                 </p>
-                <Link
-                    to="/citizen/register"
-                    className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-bold text-[#1D4ED8] hover:text-[#1E3A8A] hover:underline"
-                >
-                    {t('common.auth.create_account_link')}
-                </Link>
+                <div>
+                    <Link
+                        to="/officer/login"
+                        className="inline-flex items-center justify-center min-h-[36px] text-xs font-semibold text-slate-600 hover:text-[#1E3A8A] hover:underline"
+                    >
+                        {t('common.auth.officer_login_link', 'Officer login')}
+                    </Link>
+                </div>
             </div>
         </AuthLayout>
     );
 };
-
-const FeatureRow = ({ icon, title, desc }) => (
-    <div className="flex items-start gap-3.5 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0" aria-hidden="true">
-            {icon}
-        </div>
-        <div>
-            <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{desc}</p>
-        </div>
-    </div>
-);
 
 export default CitizenLogin;
