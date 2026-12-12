@@ -1,10 +1,10 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import {
-    Clock, CheckCircle2, MapPin, Camera, Users, Activity,
-    ChevronRight, Search, FileText, Navigation, X,
-    ExternalLink, Maximize2, Zap
+    Clock, CheckCircle2, MapPin, Camera, AlertTriangle,
+    ChevronRight, Search, FileText, X,
+    ExternalLink, Maximize2, Zap, Building2
 } from 'lucide-react';
 import SummaryCard from '../components/SummaryCard';
 import socket from '../utils/socket';
@@ -28,7 +28,6 @@ const OfficerDashboard = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('All');
-    const [priorityFilter, setPriorityFilter] = useState('All');
     const [submitting, setSubmitting] = useState(false);
 
     let user = null;
@@ -59,9 +58,9 @@ const OfficerDashboard = () => {
             const now = new Date();
             setStats({
                 total: assigned.length,
-                overdue: assigned.filter((c) => !['RESOLVED'].includes(c.status) && new Date(c.slaDeadline) < now).length,
+                overdue: assigned.filter((c) => c.status !== 'RESOLVED' && c.slaDeadline && new Date(c.slaDeadline) < now).length,
                 inProgress: assigned.filter((c) => ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'ESCALATED'].includes(c.status)).length,
-                resolved: assigned.filter((c) => ['RESOLVED'].includes(c.status)).length,
+                resolved: assigned.filter((c) => c.status === 'RESOLVED').length,
                 poolCount: unassigned.length
             });
         } catch (err) {
@@ -104,6 +103,15 @@ const OfficerDashboard = () => {
         const handler = setTimeout(() => setDebouncedSearch(searchTerm), 300);
         return () => clearTimeout(handler);
     }, [searchTerm]);
+
+    const doneTodayCount = useMemo(() => {
+        const todayStr = new Date().toDateString();
+        return complaints.filter((c) => {
+            if (c.status !== 'RESOLVED') return false;
+            const d = c.resolvedAt || c.updatedAt;
+            return d ? new Date(d).toDateString() === todayStr : false;
+        }).length;
+    }, [complaints]);
 
     const handleAccept = async (id) => {
         try {
@@ -180,16 +188,35 @@ const OfficerDashboard = () => {
         reader.readAsDataURL(file);
     };
 
-    const getTimeLeft = (deadline) => {
-        if (!deadline) return { text: 'No SLA', classes: 'text-slate-500 bg-slate-100 border-slate-200' };
-        const diff = new Date(deadline) - new Date();
-        if (diff < 0) return { text: 'OVERDUE', classes: 'text-red-800 bg-red-50 border-red-200 font-bold' };
+    const getDeadlineInfo = (deadline, status) => {
+        if (status === 'RESOLVED') {
+            return { text: 'Completed', classes: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+        }
+        if (!deadline) {
+            return { text: 'No deadline', classes: 'text-slate-600 bg-slate-100 border-slate-200' };
+        }
+        const dueDate = new Date(deadline);
+        const diff = dueDate - new Date();
+        if (diff < 0) {
+            return {
+                text: `Overdue (${dueDate.toLocaleDateString()})`,
+                classes: 'text-red-800 bg-red-50 border-red-200 font-semibold',
+            };
+        }
         const hours = Math.floor(diff / (1000 * 60 * 60));
-        if (hours < 24) return { text: `${hours}h left`, classes: 'text-amber-800 bg-amber-50 border-amber-200 font-semibold' };
-        return { text: `${Math.floor(hours / 24)}d left`, classes: 'text-slate-700 bg-slate-100 border-slate-200 font-medium' };
+        if (hours < 24) {
+            return {
+                text: `Due soon (${hours}h left)`,
+                classes: 'text-amber-800 bg-amber-50 border-amber-200 font-semibold',
+            };
+        }
+        return {
+            text: `Due ${dueDate.toLocaleDateString()}`,
+            classes: 'text-slate-700 bg-slate-100 border-slate-200',
+        };
     };
 
-    if (loading) return <DashboardSkeleton cards={4} rows={5} />;
+    if (loading) return <DashboardSkeleton cards={3} rows={5} />;
 
     const baseList = view === 'mine' ? complaints : pool;
     const activeList = baseList.filter((c) => {
@@ -200,37 +227,43 @@ const OfficerDashboard = () => {
             c.title?.toLowerCase().includes(q) ||
             c.status?.toLowerCase().includes(q) ||
             c.category?.toLowerCase().includes(q);
-        const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
-        const prio = (c.priorityLevel || c.priority || 'Medium').toLowerCase();
-        const matchesPriority = priorityFilter === 'All' || prio === priorityFilter.toLowerCase();
-        return matchesSearch && matchesStatus && matchesPriority;
+
+        let matchesStatus = true;
+        if (statusFilter === 'New') matchesStatus = ['NEW', 'NEEDS_REVIEW', 'REOPENED'].includes(c.status);
+        else if (statusFilter === 'In progress') matchesStatus = ['ASSIGNED', 'IN_PROGRESS', 'OVERDUE', 'ESCALATED'].includes(c.status);
+        else if (statusFilter === 'Resolved') matchesStatus = c.status === 'RESOLVED';
+
+        return matchesSearch && matchesStatus;
     });
+
+    const filterTabs = ['All', 'New', 'In progress', 'Resolved'];
 
     return (
         <main className="flex-1 bg-slate-50 py-8 pb-16">
-            <div className="container mx-auto px-4 sm:px-6 max-w-7xl space-y-8">
-                {/* Header & View Switcher */}
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-5">
-                    <div>
-                        <p className="text-xs font-bold text-[#1E3A8A] uppercase tracking-wider mb-1">
-                            Field Management System
-                        </p>
+            <div className="container mx-auto px-4 sm:px-6 max-w-7xl space-y-6">
+                {/* Header with Department and Officer Name */}
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
+                    <div className="space-y-1">
+                        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">
+                            <Building2 size={15} aria-hidden="true" />
+                            <span>{user?.department || 'Department Operations'}</span>
+                        </div>
                         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
-                            Welcome, {user?.name}
+                            {user?.name}
                         </h1>
-                        <p className="text-sm text-slate-600 mt-1">
-                            Departmental Grievance Operations &amp; SLA Queue
+                        <p className="text-sm text-slate-600">
+                            Assigned Grievance Queue &amp; SLA Management
                         </p>
                     </div>
 
-                    <div role="tablist" aria-label="Case queue view" className="flex bg-white border border-slate-200 p-1.5 rounded-xl shadow-sm w-full lg:w-auto">
+                    <div role="tablist" aria-label="Case queue view" className="flex bg-slate-100 border border-slate-200 p-1 rounded-xl w-full lg:w-auto">
                         <button
                             type="button"
                             role="tab"
                             aria-selected={view === 'mine'}
                             onClick={() => setView('mine')}
                             className={`flex-1 lg:flex-none min-h-[44px] px-5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                                view === 'mine' ? 'bg-[#1E3A8A] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                                view === 'mine' ? 'bg-[#1E3A8A] text-white' : 'text-slate-700 hover:text-slate-900'
                             }`}
                         >
                             Assigned ({stats.total})
@@ -241,7 +274,7 @@ const OfficerDashboard = () => {
                             aria-selected={view === 'pool'}
                             onClick={() => setView('pool')}
                             className={`flex-1 lg:flex-none min-h-[44px] px-5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                                view === 'pool' ? 'bg-[#1E3A8A] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                                view === 'pool' ? 'bg-[#1E3A8A] text-white' : 'text-slate-700 hover:text-slate-900'
                             }`}
                         >
                             Intake Pool ({stats.poolCount})
@@ -249,22 +282,21 @@ const OfficerDashboard = () => {
                     </div>
                 </div>
 
-                {/* Summary Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                    <SummaryCard label="Assigned Cases" value={stats.total} color="blue" icon={<FileText size={22} />} />
-                    <SummaryCard label="Regional Pool" value={stats.poolCount} color="purple" icon={<Users size={22} />} />
-                    <SummaryCard label="Active / In Progress" value={stats.inProgress} color="orange" icon={<Activity size={22} />} helper={`${stats.overdue} overdue`} />
-                    <SummaryCard label="Resolved" value={stats.resolved} color="green" icon={<CheckCircle2 size={22} />} />
+                {/* 3 Summary Cards: Assigned, Overdue, Done today */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                    <SummaryCard label="Assigned" value={stats.total} color="blue" icon={<FileText size={22} />} helper={`${stats.inProgress} active`} />
+                    <SummaryCard label="Overdue" value={stats.overdue} color="red" icon={<AlertTriangle size={22} />} />
+                    <SummaryCard label="Done today" value={doneTodayCount} color="green" icon={<CheckCircle2 size={22} />} helper={`${stats.resolved} total resolved`} />
                 </div>
 
-                {/* Search & Filters */}
-                <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center">
+                {/* Search Box + Filter Tabs */}
+                <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
                     <div className="flex-1 relative flex items-center">
                         <Search className="absolute left-3.5 text-slate-400 pointer-events-none" size={18} aria-hidden="true" />
                         <input
                             type="text"
                             aria-label="Search grievances"
-                            placeholder="Search by Ticket ID, title, status, or category..."
+                            placeholder="Search by ticket ID, title, or category..."
                             className="w-full min-h-[44px] pl-10 pr-10 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 outline-none"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -281,33 +313,26 @@ const OfficerDashboard = () => {
                         )}
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <select
-                            aria-label="Filter by status"
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="min-h-[44px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 outline-none focus:border-[#1D4ED8]"
-                        >
-                            <option value="All">All Statuses</option>
-                            <option value="NEW">Pending</option>
-                            <option value="ASSIGNED">Assigned</option>
-                            <option value="IN_PROGRESS">In Progress</option>
-                            <option value="OVERDUE">Overdue</option>
-                            <option value="ESCALATED">Escalated</option>
-                            <option value="RESOLVED">Resolved</option>
-                        </select>
-
-                        <select
-                            aria-label="Filter by priority"
-                            value={priorityFilter}
-                            onChange={(e) => setPriorityFilter(e.target.value)}
-                            className="min-h-[44px] px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 outline-none focus:border-[#1D4ED8]"
-                        >
-                            <option value="All">All Priorities</option>
-                            <option value="High">High Priority</option>
-                            <option value="Medium">Medium Priority</option>
-                            <option value="Low">Low Priority</option>
-                        </select>
+                    <div role="tablist" aria-label="Filter grievances by status" className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        {filterTabs.map((tab) => {
+                            const active = statusFilter === tab;
+                            return (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    onClick={() => setStatusFilter(tab)}
+                                    className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                        active
+                                            ? 'bg-white text-[#1E3A8A] border border-slate-200'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    {tab}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -317,22 +342,25 @@ const OfficerDashboard = () => {
                     </div>
                 )}
 
-                {/* Task List */}
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                    <div className="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 py-4 flex items-center justify-between gap-2">
+                {/* Complaints List */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="tricolor-bar" aria-hidden="true" />
+                    <div className="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 py-3.5 flex items-center justify-between gap-2">
                         <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                            {view === 'mine' ? 'Assigned Operations' : 'Unassigned Citizen Grievances'} ({activeList.length})
+                            {view === 'mine' ? 'Assigned Grievances' : 'Unassigned Pool'} ({activeList.length})
                         </h2>
                     </div>
 
                     <div className="divide-y divide-slate-100">
                         {activeList.length > 0 ? (
                             activeList.map((c) => {
-                                const sla = getTimeLeft(c.slaDeadline);
+                                const deadline = getDeadlineInfo(c.slaDeadline, c.status);
+                                const wardLabel = c.location?.structured?.area || c.location?.landmark || c.location?.address || 'Ward not specified';
+
                                 return (
-                                    <div key={c._id} className="lg:grid lg:grid-cols-12 items-center gap-4 px-5 sm:px-6 py-5 hover:bg-slate-50/60 transition-colors">
-                                        {/* ID, Priority & Status */}
-                                        <div className="col-span-2 mb-3 lg:mb-0 flex flex-wrap lg:flex-col items-center lg:items-start gap-2">
+                                    <div key={c._id} className="lg:grid lg:grid-cols-12 items-center gap-4 px-5 sm:px-6 py-5 hover:bg-slate-50/70 transition-colors">
+                                        {/* Ticket ID, Priority, Status */}
+                                        <div className="col-span-3 mb-3 lg:mb-0 flex flex-wrap items-center gap-2">
                                             <span className="font-mono text-xs font-bold text-[#1E3A8A] bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
                                                 #{c.ticketId}
                                             </span>
@@ -340,21 +368,15 @@ const OfficerDashboard = () => {
                                             <StatusBadge status={c.status} />
                                         </div>
 
-                                        {/* Title & Briefing */}
-                                        <div className="col-span-5 mb-4 lg:mb-0 min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap mb-1">
-                                                <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate" title={c.title}>
-                                                    {c.title}
-                                                </h3>
-                                                {c.language && c.language !== 'en' && (
-                                                    <span className="text-[11px] font-semibold text-violet-800 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-200">
-                                                        Translated
-                                                    </span>
-                                                )}
+                                        {/* Title & Ward */}
+                                        <div className="col-span-4 mb-3 lg:mb-0 min-w-0">
+                                            <h3 className="text-sm sm:text-base font-bold text-slate-900 line-clamp-1" title={c.title}>
+                                                {c.title}
+                                            </h3>
+                                            <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-1">
+                                                <MapPin size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
+                                                <span className="truncate">{wardLabel}</span>
                                             </div>
-                                            <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed mb-2">
-                                                {c.description}
-                                            </p>
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -363,30 +385,22 @@ const OfficerDashboard = () => {
                                                     setShowOriginal(false);
                                                     setModal('detail');
                                                 }}
-                                                className="min-h-[36px] inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
+                                                className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
                                             >
-                                                View Full Details <ChevronRight size={14} aria-hidden="true" />
+                                                View details <ChevronRight size={14} aria-hidden="true" />
                                             </button>
                                         </div>
 
-                                        {/* Location & SLA */}
-                                        <div className="col-span-3 mb-4 lg:mb-0 space-y-2">
-                                            <div className="flex items-start gap-2 text-xs text-slate-700">
-                                                <MapPin size={15} className="text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
-                                                <span className="line-clamp-2 font-medium" title={c.location?.address}>
-                                                    {c.location?.address || 'Location not provided'}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Clock size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
-                                                <span className={`text-xs px-2.5 py-0.5 rounded-full border ${sla.classes}`}>
-                                                    {sla.text}
-                                                </span>
-                                            </div>
+                                        {/* Deadline */}
+                                        <div className="col-span-3 mb-4 lg:mb-0">
+                                            <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border ${deadline.classes}`}>
+                                                <Clock size={13} aria-hidden="true" />
+                                                {deadline.text}
+                                            </span>
                                         </div>
 
-                                        {/* Actions */}
-                                        <div className="col-span-2 flex flex-col gap-2">
+                                        {/* Action */}
+                                        <div className="col-span-2 flex flex-col sm:flex-row lg:flex-col gap-2">
                                             {view === 'pool' ? (
                                                 <>
                                                     <Button size="sm" onClick={() => handleAccept(c._id)} className="w-full">
@@ -400,7 +414,7 @@ const OfficerDashboard = () => {
                                                             setSelectedComplaint(c);
                                                             setModal('directResolve');
                                                         }}
-                                                        className="w-full text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                                                        className="w-full"
                                                     >
                                                         Direct Resolve
                                                     </Button>
@@ -412,29 +426,19 @@ const OfficerDashboard = () => {
                                                             Start Operation
                                                         </Button>
                                                     )}
-                                                    {(c.status === 'IN_PROGRESS' || c.status === 'ASSIGNED' || c.status === 'ESCALATED' || c.status === 'OVERDUE') && (
+                                                    {['IN_PROGRESS', 'ASSIGNED', 'ESCALATED', 'OVERDUE'].includes(c.status) && (
                                                         <>
-                                                            <div className="space-y-1">
-                                                                <div className="flex justify-between text-xs font-semibold text-slate-600">
-                                                                    <span>Progress</span>
-                                                                    <span>{c.progress || 0}%</span>
-                                                                </div>
-                                                                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                                    <div className="h-full bg-[#1E3A8A] transition-all duration-300" style={{ width: `${c.progress || 0}%` }} />
-                                                                </div>
-                                                            </div>
                                                             <Button
-                                                                variant="secondary"
                                                                 size="sm"
                                                                 onClick={() => {
                                                                     setSelectedId(c._id);
                                                                     setSelectedComplaint(c);
-                                                                    setModal('progress');
                                                                     setProgressInput({ progress: c.progress || 0, note: '' });
+                                                                    setModal('progress');
                                                                 }}
                                                                 className="w-full"
                                                             >
-                                                                Update Progress
+                                                                Update status
                                                             </Button>
                                                             <Button
                                                                 variant="success"
@@ -451,9 +455,9 @@ const OfficerDashboard = () => {
                                                         </>
                                                     )}
                                                     {c.status === 'RESOLVED' && (
-                                                        <div className="w-full min-h-[40px] flex items-center justify-center bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold border border-emerald-200">
-                                                            Closed
-                                                        </div>
+                                                        <span className="inline-flex items-center justify-center min-h-[40px] px-3 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">
+                                                            Resolved
+                                                        </span>
                                                     )}
                                                 </>
                                             )}
@@ -465,7 +469,7 @@ const OfficerDashboard = () => {
                             <EmptyState
                                 icon={<Search size={28} />}
                                 title="No matching cases"
-                                description="No grievances match your current search or filter criteria."
+                                description="No grievances match your current search or filter tab."
                             />
                         )}
                     </div>
@@ -479,7 +483,7 @@ const OfficerDashboard = () => {
                 maxWidth={modal === 'detail' ? 'max-w-3xl' : 'max-w-lg'}
                 title={
                     modal === 'progress'
-                        ? 'Update Operational Progress'
+                        ? 'Update Status & Progress'
                         : modal === 'detail'
                             ? 'Grievance Operational Report'
                             : 'Incident Closure Certification'
@@ -572,7 +576,7 @@ const OfficerDashboard = () => {
                             </div>
                         </div>
 
-                        <div className="bg-slate-900 text-white p-5 rounded-2xl relative overflow-hidden">
+                        <div className="bg-slate-900 text-white p-5 rounded-xl">
                             <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
                                 <div className="space-y-2 flex-1">
                                     <div className="flex items-center gap-2 text-blue-300 text-xs font-semibold uppercase tracking-wider">
@@ -623,7 +627,7 @@ const OfficerDashboard = () => {
                                         }}
                                         className="flex-1"
                                     >
-                                        Update Log
+                                        Update status
                                     </Button>
                                     <Button
                                         variant="success"
@@ -710,7 +714,7 @@ const OfficerDashboard = () => {
                             />
                             <label
                                 htmlFor="proof-upload"
-                                className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 h-40 rounded-2xl cursor-pointer hover:border-[#15803D] hover:bg-emerald-50/40 transition-colors overflow-hidden bg-slate-50"
+                                className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 h-40 rounded-xl cursor-pointer hover:border-[#15803D] hover:bg-emerald-50/40 transition-colors overflow-hidden bg-slate-50"
                             >
                                 {(modal === 'resolve' ? resolveInput.proofImage : directResolveInput.proofImage) ? (
                                     <img

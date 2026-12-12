@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import {
     Users, AlertTriangle, CheckCircle2, AlertCircle,
-    LayoutDashboard, Building2, BarChart3, PieChart as PieIcon,
+    LayoutDashboard, Building2, BarChart3,
     Settings, LogOut, Plus, ShieldCheck, Edit2, Trash2,
-    Search, ChevronRight, TrendingUp, Activity, X, Menu,
-    FileText, UserCheck, Percent
+    Search, ChevronRight, Activity, X, Menu,
+    FileText, Percent
 } from 'lucide-react';
 import {
-    PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-    LineChart, Line, XAxis, YAxis, CartesianGrid, Legend,
+    Tooltip, ResponsiveContainer,
+    XAxis, YAxis, CartesianGrid, Legend,
     BarChart, Bar
 } from 'recharts';
 import SummaryCard from '../components/SummaryCard';
@@ -150,40 +150,41 @@ const AdminDashboard = () => {
     }, [commandModal.show, commandModal.type, commandModal.complaint?.assignedOfficerId?._id, fetchOfficerDetails]);
 
     const resolvedCount = complaints.filter((c) => c.status === 'RESOLVED').length;
-    const inProgressCount = complaints.filter((c) => ['ASSIGNED', 'IN_PROGRESS', 'REOPENED', 'OVERDUE', 'ESCALATED'].includes(c.status)).length;
+    const inProgressCount = complaints.filter((c) => ['ASSIGNED', 'IN_PROGRESS', 'REOPENED', 'ESCALATED'].includes(c.status)).length;
     const pendingCount = complaints.filter((c) => ['NEW', 'NEEDS_REVIEW'].includes(c.status)).length;
-
-    const statusPie = [
-        { name: 'Needs Triage', value: complaints.filter((c) => c.status === 'NEEDS_REVIEW').length, color: '#D97706' },
-        { name: 'Pending (New)', value: complaints.filter((c) => c.status === 'NEW').length, color: '#64748B' },
-        { name: 'In Progress', value: inProgressCount, color: '#EA580C' },
-        { name: 'Resolved', value: resolvedCount, color: '#15803D' },
-    ].filter((d) => d.value > 0);
-
-    const monthlyData = useMemo(() => {
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const overdueCount = useMemo(() => {
         const now = new Date();
-        const buckets = [];
-        for (let i = 5; i >= 0; i--) {
-            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-            buckets.push({
-                year: d.getFullYear(),
-                month: d.getMonth(),
-                name: monthNames[d.getMonth()],
-                filed: 0,
-                resolved: 0,
-            });
-        }
-        complaints.forEach((c) => {
-            const created = new Date(c.createdAt);
-            const bucket = buckets.find((b) => b.year === created.getFullYear() && b.month === created.getMonth());
-            if (bucket) {
-                bucket.filed += 1;
-                if (c.status === 'RESOLVED') bucket.resolved += 1;
-            }
-        });
-        return buckets;
+        return complaints.filter((c) => c.status !== 'RESOLVED' && (c.status === 'OVERDUE' || (c.slaDeadline && new Date(c.slaDeadline) < now))).length;
     }, [complaints]);
+
+    const categoryChartData = useMemo(() => {
+        const counts = {};
+        complaints.forEach((c) => {
+            const key = (c.category || 'General').split(' ')[0];
+            if (!counts[key]) counts[key] = { name: key, total: 0, resolved: 0 };
+            counts[key].total += 1;
+            if (c.status === 'RESOLVED') counts[key].resolved += 1;
+        });
+        return Object.values(counts).slice(0, 8);
+    }, [complaints]);
+
+    const slaStats = useMemo(() => {
+        const resolved = complaints.filter((c) => c.status === 'RESOLVED');
+        const withinDeadline = resolved.filter((c) => {
+            if (!c.slaDeadline) return true;
+            const resolvedDate = new Date(c.resolvedAt || c.updatedAt || Date.now());
+            return resolvedDate <= new Date(c.slaDeadline);
+        }).length;
+        const pct = resolved.length > 0 ? Math.round((withinDeadline / resolved.length) * 100) : 100;
+        return { resolvedCount: resolved.length, withinDeadline, pct };
+    }, [complaints]);
+
+    const statusSplit = [
+        { name: 'Pending', value: pendingCount, color: '#D97706' },
+        { name: 'In Progress', value: inProgressCount, color: '#1D4ED8' },
+        { name: 'Resolved', value: resolvedCount, color: '#15803D' },
+        { name: 'Overdue', value: overdueCount, color: '#B91C1C' },
+    ];
 
     const openAdd = () => { setEditingId(null); setDeptForm({ departmentName: '', description: '', slaHours: 48 }); setShowModal(true); };
     const openEdit = (d) => { setEditingId(d._id); setDeptForm({ departmentName: d.departmentName, description: d.description || '', slaHours: d.slaHours }); setShowModal(true); };
@@ -457,37 +458,64 @@ const AdminDashboard = () => {
                 {/* OVERVIEW */}
                 {activeTab === 'Overview' && (
                     <div className="space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                            <SummaryCard label="Total Grievances" value={complaints.length} color="blue" icon={<FileText size={22} />} />
-                            <SummaryCard label="Resolved Cases" value={resolvedCount} color="green" icon={<CheckCircle2 size={22} />} />
-                            <SummaryCard label="Active Officers" value={officers.length} color="purple" icon={<UserCheck size={22} />} />
-                            <SummaryCard label="Departments" value={departments.length} color="amber" icon={<Building2 size={22} />} />
+                        {/* 4 Summary Cards: Total, Pending, Resolved, Overdue */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                            <SummaryCard label="Total" value={complaints.length} color="blue" icon={<FileText size={22} />} />
+                            <SummaryCard label="Pending" value={pendingCount} color="amber" icon={<AlertCircle size={22} />} />
+                            <SummaryCard label="Resolved" value={resolvedCount} color="green" icon={<CheckCircle2 size={22} />} />
+                            <SummaryCard label="Overdue" value={overdueCount} color="red" icon={<AlertTriangle size={22} />} />
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            <div className="lg:col-span-1 bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
+                            {/* Complaints by Category BarChart */}
+                            <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-xl border border-slate-200">
                                 <h2 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-4 flex items-center gap-2">
-                                    <PieIcon size={15} className="text-[#1E3A8A]" aria-hidden="true" /> Resolution Status Split
+                                    <BarChart3 size={15} className="text-[#1E3A8A]" aria-hidden="true" /> Complaints by Category
                                 </h2>
-                                <div className="h-[220px] min-w-0">
-                                    {mounted && statusPie.length > 0 ? (
-                                        <ResponsiveContainer width="100%" height={220} debounce={50}>
-                                            <PieChart>
-                                                <Pie data={statusPie} cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={4} dataKey="value">
-                                                    {statusPie.map((entry, index) => <Cell key={index} fill={entry.color} />)}
-                                                </Pie>
-                                                <Tooltip />
-                                            </PieChart>
+                                <div className="h-[260px] min-w-0">
+                                    {mounted && categoryChartData.length > 0 ? (
+                                        <ResponsiveContainer width="100%" height={260} debounce={50}>
+                                            <BarChart data={categoryChartData}>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }} />
+                                                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }} />
+                                                <Tooltip contentStyle={{ borderRadius: '10px', border: '1px solid #E2E8F0' }} />
+                                                <Legend verticalAlign="top" align="right" />
+                                                <Bar dataKey="total" fill="#1E3A8A" radius={[4, 4, 0, 0]} name="Total" />
+                                                <Bar dataKey="resolved" fill="#15803D" radius={[4, 4, 0, 0]} name="Resolved" />
+                                            </BarChart>
                                         </ResponsiveContainer>
                                     ) : (
-                                        <div className="h-full flex items-center justify-center text-xs font-semibold text-slate-400">
-                                            No status data yet
+                                        <div className="h-full flex items-center justify-center text-xs font-semibold text-slate-500">
+                                            No complaint category data yet
                                         </div>
                                     )}
                                 </div>
-                                <div className="mt-4 space-y-2.5">
-                                    {statusPie.map((d) => (
-                                        <div key={d.name} className="flex justify-between items-center text-xs border-b border-slate-100 pb-2 last:border-0">
+                            </div>
+
+                            {/* Resolved Within Deadline Progress Card */}
+                            <div className="lg:col-span-1 bg-white p-5 sm:p-6 rounded-xl border border-slate-200 flex flex-col justify-between gap-5">
+                                <div>
+                                    <h2 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                        <Percent size={15} className="text-[#15803D]" aria-hidden="true" /> Resolved Within Deadline
+                                    </h2>
+                                    <div className="flex items-baseline justify-between mb-2">
+                                        <span className="text-3xl font-extrabold text-slate-900 tabular-nums">{slaStats.pct}%</span>
+                                        <span className="text-xs font-semibold text-slate-600">
+                                            {slaStats.withinDeadline} of {slaStats.resolvedCount} resolved on time
+                                        </span>
+                                    </div>
+                                    <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div
+                                            className="h-full bg-[#15803D] rounded-full transition-all duration-500"
+                                            style={{ width: `${slaStats.pct}%` }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                                    {statusSplit.map((d) => (
+                                        <div key={d.name} className="flex justify-between items-center text-xs">
                                             <span className="flex items-center gap-2 font-semibold text-slate-700">
                                                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
                                                 {d.name}
@@ -497,32 +525,12 @@ const AdminDashboard = () => {
                                     ))}
                                 </div>
                             </div>
-
-                            <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
-                                <h2 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-4 flex items-center gap-2">
-                                    <TrendingUp size={15} className="text-[#1E3A8A]" aria-hidden="true" /> Six-Month Intake &amp; Resolution Trend
-                                </h2>
-                                <div className="h-[280px] min-w-0">
-                                    {mounted && (
-                                        <ResponsiveContainer width="100%" height={280} debounce={50}>
-                                            <LineChart data={monthlyData}>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }} />
-                                                <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 600 }} />
-                                                <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #E2E8F0' }} />
-                                                <Legend verticalAlign="top" align="right" />
-                                                <Line type="monotone" dataKey="filed" stroke="#1E3A8A" strokeWidth={3} dot={{ r: 4, fill: '#1E3A8A' }} name="Filed" />
-                                                <Line type="monotone" dataKey="resolved" stroke="#15803D" strokeWidth={3} dot={{ r: 4, fill: '#15803D' }} name="Resolved" />
-                                            </LineChart>
-                                        </ResponsiveContainer>
-                                    )}
-                                </div>
-                            </div>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                            <div className="tricolor-bar" aria-hidden="true" />
                             <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
-                                <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Recent Grievances</h2>
+                                <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Recent Complaints</h2>
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('Complaints')}
