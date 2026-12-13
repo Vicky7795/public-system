@@ -48,8 +48,10 @@ This project deploys as **two free services** on Render:
 | `GOOGLE_CLIENT_ID` | Optional | Google OAuth Client ID ending in `.apps.googleusercontent.com` (needed for Google Sign-In) |
 | `OPENAI_API_KEY` | Optional | OpenAI API key for AI complaint classification |
 | `DEEPSEEK_API_KEY` | Optional | DeepSeek API key for AI complaint classification |
-| `EMAIL_USER` | Optional | Gmail address used to send OTP and password-reset emails |
-| `EMAIL_PASS` | Optional | 16-character Gmail App Password (no spaces) for `EMAIL_USER` |
+| `BREVO_API_KEY` | Required (Render Free) | Brevo transactional email API key (HTTPS port 443; SMTP ports 25/465/587 are blocked on Render's free plan) |
+| `EMAIL_FROM` | Required with Brevo | Verified sender address in Brevo (e.g. `noreply@yourdomain.com` or `"PGRS <noreply@yourdomain.com>"`) |
+| `EMAIL_USER` | Local dev only | Gmail address for local SMTP fallback when `BREVO_API_KEY` is unset (does **not** work on Render free tier) |
+| `EMAIL_PASS` | Local dev only | 16-character Gmail App Password for local SMTP fallback (`EMAIL_USER`) |
 
 ### Frontend (`pgrs-frontend`)
 | Variable | Required? | What to enter |
@@ -78,6 +80,7 @@ This project deploys as **two free services** on Render:
 
 ## 4. Important Notes
 
+- **Email on Render Free Plan (Use Brevo HTTPS API):** Render's free tier blocks outbound SMTP ports (`25`, `465`, `587`), so `nodemailer` + Gmail SMTP will fail on Render. Set `BREVO_API_KEY` and a Brevo-verified `EMAIL_FROM` on `pgrs-backend` to send OTP and password-reset emails over HTTPS (`443`).
 - **No trailing slashes:** Neither `FRONTEND_URL` nor `VITE_API_URL` should end with `/`, and `VITE_API_URL` must **not** include `/api`.
 - **`VITE_*` variables require a rebuild:** Vite embeds `VITE_*` variables at build time. Anytime you add or change `VITE_API_URL` or `VITE_GOOGLE_CLIENT_ID`, trigger **Manual Deploy → Deploy latest commit** on `pgrs-frontend`.
 - **MongoDB Atlas Network Access:** Render free servers use dynamic IPs. In MongoDB Atlas → **Network Access**, allow **`0.0.0.0/0`** so `pgrs-backend` can connect.

@@ -62,8 +62,10 @@ To avoid Render's free web-service sleep screen when visitors open the app, the 
 | `GOOGLE_CLIENT_ID` | Optional | Google OAuth Client ID (required if Google Sign-In is enabled) |
 | `OPENAI_API_KEY` | Optional | OpenAI API key for AI complaint routing |
 | `DEEPSEEK_API_KEY` | Optional | DeepSeek API key for AI complaint routing |
-| `EMAIL_USER` | Optional | Gmail address for sending password reset emails |
-| `EMAIL_PASS` | Optional | Gmail App Password for `EMAIL_USER` |
+| `BREVO_API_KEY` | Required (Render Free) | Brevo transactional API key (HTTPS; outbound SMTP ports 25/465/587 do not work on Render's free plan) |
+| `EMAIL_FROM` | Required with Brevo | Brevo-verified sender email (e.g. `noreply@yourdomain.com` or `"PGRS <noreply@yourdomain.com>"`) |
+| `EMAIL_USER` | Local dev only | Gmail address for local SMTP fallback when `BREVO_API_KEY` is unset (blocked on Render free tier) |
+| `EMAIL_PASS` | Local dev only | Gmail App Password for local SMTP fallback (`EMAIL_USER`) |
 | `SERVE_CLIENT` | No | Leave unset (only set `'true'` for monolithic single-service deploys) |
 
 #### Frontend (`pgrs-frontend`)

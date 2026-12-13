@@ -4,11 +4,11 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
-const nodemailer = require('nodemailer');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const Department = require('../models/Department');
 const { auth, adminAuth } = require('../middleware/auth');
+const { sendMail } = require('../services/mailService');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -75,17 +75,6 @@ const verifyInviteCode = (candidate) => {
     const candidateDigest = crypto.createHash('sha256').update(candidate).digest();
     const expectedDigest = crypto.createHash('sha256').update(expected).digest();
     return { configured: true, valid: crypto.timingSafeEqual(candidateDigest, expectedDigest) };
-};
-
-// Nodemailer transporter (Gmail SMTP)
-const createTransporter = () => {
-    return nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-        }
-    });
 };
 
 // Public Citizen Registration ONLY (ignores any client-supplied role)
@@ -543,14 +532,11 @@ router.post('/send-otp', async (req, res) => {
         user.otpAttempts = 0;
         await user.save();
 
-        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-            try {
-                const transporter = createTransporter();
-                await transporter.sendMail({
-                    from: `"Duty Desk Entry Portal" <${process.env.EMAIL_USER}>`,
-                    to: user.email,
-                    subject: 'Password Reset Verification Code – Duty Desk Entry Portal',
-                    html: `
+        const mailResult = await sendMail({
+            to: user.email,
+            fromName: 'Duty Desk Entry Portal',
+            subject: 'Password Reset Verification Code – Duty Desk Entry Portal',
+            html: `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                             <div style="background: #0D47A1; padding: 24px; text-align: center;">
                                 <h2 style="color: white; margin: 0;">Duty Desk Entry Portal</h2>
@@ -567,12 +553,9 @@ router.post('/send-otp', async (req, res) => {
                             </div>
                         </div>
                     `
-                });
-            } catch (emailErr) {
-                console.error('[OTP EMAIL ERROR]:', emailErr.message);
-            }
-        } else {
-            console.error('[SEND OTP CONFIG ERROR]: EMAIL_USER or EMAIL_PASS is not configured.');
+        });
+        if (!mailResult.ok) {
+            console.error(`[SEND OTP EMAIL FAILED]: status=${mailResult.status || 'CONFIG'}`);
         }
 
         return res.json(genericResponse);
@@ -693,13 +676,11 @@ router.post('/forgot-password', async (req, res) => {
 
         const resetUrl = `${clientUrl}/officer/reset-password?token=${rawToken}`;
 
-        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-            const transporter = createTransporter();
-            await transporter.sendMail({
-                from: `"Duty Desk Entry Portal" <${process.env.EMAIL_USER}>`,
-                to: user.email,
-                subject: 'Password Reset Request – Duty Desk Entry Portal',
-                html: `
+        const mailResult = await sendMail({
+            to: user.email,
+            fromName: 'Duty Desk Entry Portal',
+            subject: 'Password Reset Request – Duty Desk Entry Portal',
+            html: `
                     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                         <div style="background: #0D47A1; padding: 24px; text-align: center;">
                             <h2 style="color: white; margin: 0;">Duty Desk Entry Portal</h2>
@@ -717,9 +698,9 @@ router.post('/forgot-password', async (req, res) => {
                         </div>
                     </div>
                 `
-            });
-        } else {
-            console.error('[FORGOT PASSWORD CONFIG ERROR]: EMAIL_USER or EMAIL_PASS is not configured.');
+        });
+        if (!mailResult.ok) {
+            console.error(`[FORGOT PASSWORD EMAIL FAILED]: status=${mailResult.status || 'CONFIG'}`);
         }
 
         return res.json(genericResponse);
@@ -762,14 +743,11 @@ router.post('/citizen/forgot-password', async (req, res) => {
 
         // Google-only citizen (no password set)
         if (!user.password && user.googleId) {
-            if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-                try {
-                    const transporter = createTransporter();
-                    await transporter.sendMail({
-                        from: `"Citizen Grievance Portal" <${process.env.EMAIL_USER}>`,
-                        to: user.email,
-                        subject: 'Sign in with Google – Citizen Grievance Portal',
-                        html: `
+            const mailResult = await sendMail({
+                to: user.email,
+                fromName: 'Citizen Grievance Portal',
+                subject: 'Sign in with Google – Citizen Grievance Portal',
+                html: `
                             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                                 <div style="background: #1E3A8A; padding: 24px; text-align: center;">
                                     <h2 style="color: white; margin: 0;">Citizen Grievance Portal</h2>
@@ -782,10 +760,9 @@ router.post('/citizen/forgot-password', async (req, res) => {
                                 </div>
                             </div>
                         `
-                    });
-                } catch (emailErr) {
-                    console.error('[CITIZEN GOOGLE HINT EMAIL ERROR]:', emailErr.message);
-                }
+            });
+            if (!mailResult.ok) {
+                console.error(`[CITIZEN GOOGLE HINT EMAIL FAILED]: status=${mailResult.status || 'CONFIG'}`);
             }
             return res.json(genericResponse);
         }
@@ -800,14 +777,11 @@ router.post('/citizen/forgot-password', async (req, res) => {
 
         const resetUrl = `${frontendUrl}/citizen/reset-password?token=${rawToken}`;
 
-        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-            try {
-                const transporter = createTransporter();
-                await transporter.sendMail({
-                    from: `"Citizen Grievance Portal" <${process.env.EMAIL_USER}>`,
-                    to: user.email,
-                    subject: 'Password Reset Request – Citizen Grievance Portal',
-                    html: `
+        const mailResult = await sendMail({
+            to: user.email,
+            fromName: 'Citizen Grievance Portal',
+            subject: 'Password Reset Request – Citizen Grievance Portal',
+            html: `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                             <div style="background: #1E3A8A; padding: 24px; text-align: center;">
                                 <h2 style="color: white; margin: 0;">Citizen Grievance Portal</h2>
@@ -824,10 +798,9 @@ router.post('/citizen/forgot-password', async (req, res) => {
                             </div>
                         </div>
                     `
-                });
-            } catch (emailErr) {
-                console.error('[CITIZEN FORGOT EMAIL ERROR]:', emailErr.message);
-            }
+        });
+        if (!mailResult.ok) {
+            console.error(`[CITIZEN FORGOT EMAIL FAILED]: status=${mailResult.status || 'CONFIG'}`);
         }
 
         return res.json(genericResponse);
