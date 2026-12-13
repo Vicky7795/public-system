@@ -37,7 +37,11 @@ const CitizenRegister = () => {
         if (token) {
             if (currentRole === 'Officer') navigate('/officer', { replace: true });
             else if (currentRole === 'Admin') navigate('/admin', { replace: true });
-            else navigate('/dashboard', { replace: true });
+            else if (currentRole === 'Citizen') navigate('/dashboard', { replace: true });
+            else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            }
         }
     }, [navigate]);
 
@@ -155,6 +159,7 @@ const CitizenRegister = () => {
         <AuthLayout
             title={t('common.auth.register')}
             subtitle={t('common.auth.register_subtitle')}
+            backTo="/"
             sidePanel={sidePanel}
         >
             {error && (

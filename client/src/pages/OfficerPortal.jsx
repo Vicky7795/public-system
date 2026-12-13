@@ -48,7 +48,11 @@ const OfficerPortal = () => {
         if (token) {
             if (currentRole === 'Officer') navigate('/officer', { replace: true });
             else if (currentRole === 'Admin') navigate('/admin', { replace: true });
-            else navigate('/dashboard', { replace: true });
+            else if (currentRole === 'Citizen') navigate('/dashboard', { replace: true });
+            else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            }
         }
     }, [navigate]);
 
@@ -287,6 +291,7 @@ const OfficerPortal = () => {
             title={roleGroup === 'Admin' ? t('officer_auth.tabs.admin_login', 'Admin login') : t('officer_auth.tabs.officer_login', 'Officer login')}
             subtitle={t('common.auth.authorized_staff_only', 'Authorized department staff only')}
             maxWidth="max-w-lg"
+            backTo="/"
             fallbackPath="/"
             icon={<Shield size={28} className="text-[#1E3A8A]" aria-hidden="true" />}
         >

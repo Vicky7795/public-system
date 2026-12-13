@@ -40,7 +40,7 @@ const BackButton = ({ to, fallbackPath, className = '' }) => {
 
     const handleBack = () => {
         if (to) {
-            navigate(to);
+            navigate(to, { replace: true });
             return;
         }
 

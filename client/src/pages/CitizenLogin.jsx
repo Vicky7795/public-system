@@ -26,7 +26,11 @@ const CitizenLogin = () => {
         if (token) {
             if (currentRole === 'Officer') navigate('/officer', { replace: true });
             else if (currentRole === 'Admin') navigate('/admin', { replace: true });
-            else navigate('/dashboard', { replace: true });
+            else if (currentRole === 'Citizen') navigate('/dashboard', { replace: true });
+            else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            }
         }
     }, [navigate]);
 
@@ -136,6 +140,7 @@ const CitizenLogin = () => {
         <AuthLayout
             title={t('common.auth.citizen_login')}
             subtitle={t('common.auth.access_securely')}
+            backTo="/"
             sidePanel={sidePanel}
         >
             {error && (
