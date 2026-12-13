@@ -349,5 +349,17 @@
     "invite_code_required": "Invite code is required",
     "department_required": "Department is required",
     "registration_success": "Registration Successful"
+  },
+  "admin": {
+    "nav": {
+      "master_register": "Master Register"
+    },
+    "overview": {
+      "open_master_register": "Open Master Register"
+    },
+    "master_register": {
+      "title": "Master Register",
+      "total_count": "{{count}} total"
+    }
   }
 }

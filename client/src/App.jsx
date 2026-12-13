@@ -67,7 +67,15 @@ function AppContent() {
             <Route path="/register" element={<Navigate to="/citizen/register" replace />} />
 
             <Route path="/dashboard" element={<CitizenDashboard />} />
-            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin" element={<AdminDashboard />}>
+              <Route index element={null} />
+              <Route path="master-register" element={null} />
+              <Route path="officers" element={null} />
+              <Route path="departments" element={null} />
+              <Route path="analytics" element={null} />
+              <Route path="portal-config" element={null} />
+              <Route path="settings" element={<Navigate to="/admin/portal-config" replace />} />
+            </Route>
             <Route path="/officer" element={<OfficerDashboard />} />
             <Route path="/submit" element={<SubmitComplaint />} />
             <Route path="/complaint" element={<Navigate to="/submit" replace />} />

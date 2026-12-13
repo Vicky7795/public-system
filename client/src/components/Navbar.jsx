@@ -34,7 +34,8 @@ const Navbar = () => {
     const dashboardLink =
         user?.role === 'Citizen' ? '/dashboard' : user?.role === 'Officer' ? '/officer' : '/admin';
 
-    const isActive = (path) => location.pathname === path;
+    const isActive = (path) =>
+        location.pathname === path || (path === '/admin' && location.pathname.startsWith('/admin/'));
 
     return (
         <header className="sticky top-0 z-[100] bg-[#1E3A8A] text-white shadow-md">

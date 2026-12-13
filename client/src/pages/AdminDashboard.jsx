@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link, NavLink, Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import api from '../utils/api';
 import {
     Users, AlertTriangle, CheckCircle2, AlertCircle,
     LayoutDashboard, Building2, BarChart3,
     Settings, LogOut, Plus, ShieldCheck, Edit2, Trash2,
     Search, ChevronRight, Activity, X, Menu,
-    FileText, Percent, Eye, EyeOff
+    FileText, Percent, Eye, EyeOff, ClipboardList
 } from 'lucide-react';
 import {
     Tooltip, ResponsiveContainer,
@@ -14,18 +15,31 @@ import {
     BarChart, Bar
 } from 'recharts';
 import SummaryCard from '../components/SummaryCard';
-import ComplaintsTable from '../components/admin/ComplaintsTable';
+import MasterRegister from '../components/admin/MasterRegister';
 import DeptCard from '../components/admin/DeptCard';
 import socket from '../utils/socket';
 import { Button, Input, Select, Textarea, Modal, EmptyState, DashboardSkeleton } from '../components/ui';
 
+const ADMIN_ROUTE_SECTIONS = {
+    '/admin': 'Overview',
+    '/admin/master-register': 'Complaints',
+    '/admin/officers': 'Officers',
+    '/admin/departments': 'Departments',
+    '/admin/analytics': 'Analytics',
+    '/admin/portal-config': 'Settings',
+    '/admin/settings': 'Settings',
+};
+
 const AdminDashboard = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
+    const location = useLocation();
     const [complaints, setComplaints] = useState([]);
     const [officers, setOfficers] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('Overview');
+    const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+    const activeTab = ADMIN_ROUTE_SECTIONS[normalizedPath] || 'Overview';
     const [showModal, setShowModal] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [deptForm, setDeptForm] = useState({ departmentName: '', description: '', slaHours: 48 });
@@ -295,9 +309,10 @@ const AdminDashboard = () => {
     });
 
     const totalComplaintPages = Math.max(1, Math.ceil(filteredComplaints.length / complaintsPerPage));
+    const currentComplaintPage = Math.min(complaintsPage, totalComplaintPages);
     const paginatedComplaints = filteredComplaints.slice(
-        (complaintsPage - 1) * complaintsPerPage,
-        complaintsPage * complaintsPerPage
+        (currentComplaintPage - 1) * complaintsPerPage,
+        currentComplaintPage * complaintsPerPage
     );
 
     const handleAction = async (id, action, data = {}) => {
@@ -331,12 +346,12 @@ const AdminDashboard = () => {
     if (loading) return <DashboardSkeleton cards={4} rows={6} />;
 
     const navItems = [
-        { id: 'Overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
-        { id: 'Complaints', icon: <AlertTriangle size={18} />, label: 'Master Registry' },
-        { id: 'Officers', icon: <Users size={18} />, label: 'Officers' },
-        { id: 'Departments', icon: <Building2 size={18} />, label: 'Departments' },
-        { id: 'Analytics', icon: <BarChart3 size={18} />, label: 'Analytics' },
-        { id: 'Settings', icon: <Settings size={18} />, label: 'Portal Config' },
+        { id: 'Overview', to: '/admin', end: true, icon: <LayoutDashboard size={18} />, label: 'Overview' },
+        { id: 'Complaints', to: '/admin/master-register', icon: <ClipboardList size={18} />, label: t('admin.nav.master_register', 'Master Register') },
+        { id: 'Officers', to: '/admin/officers', icon: <Users size={18} />, label: 'Officers' },
+        { id: 'Departments', to: '/admin/departments', icon: <Building2 size={18} />, label: 'Departments' },
+        { id: 'Analytics', to: '/admin/analytics', icon: <BarChart3 size={18} />, label: 'Analytics' },
+        { id: 'Settings', to: '/admin/portal-config', icon: <Settings size={18} />, label: 'Portal Config' },
     ];
 
     return (
@@ -374,32 +389,33 @@ const AdminDashboard = () => {
                 </div>
 
                 <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
-                    {navItems.map(({ id, icon, label }) => {
-                        const active = activeTab === id;
-                        return (
-                            <button
-                                key={id}
-                                type="button"
-                                onClick={() => {
-                                    setActiveTab(id);
-                                    setIsSidebarOpen(false);
-                                }}
-                                className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
-                                    active
+                    {navItems.map(({ id, to, end, icon, label }) => (
+                        <NavLink
+                            key={id}
+                            to={to}
+                            end={end}
+                            onClick={() => setIsSidebarOpen(false)}
+                            className={({ isActive }) =>
+                                `w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-colors ${
+                                    isActive
                                         ? 'bg-[#1E3A8A] text-white shadow-sm'
                                         : 'text-slate-700 hover:bg-slate-100'
-                                }`}
-                            >
-                                {icon}
-                                <span className="flex-1 text-left">{label}</span>
-                                {id === 'Complaints' && pendingCount > 0 && !active && (
-                                    <span className="bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                                        {pendingCount}
-                                    </span>
-                                )}
-                            </button>
-                        );
-                    })}
+                                }`
+                            }
+                        >
+                            {({ isActive }) => (
+                                <>
+                                    {icon}
+                                    <span className="flex-1 text-left">{label}</span>
+                                    {id === 'Complaints' && pendingCount > 0 && !isActive && (
+                                        <span className="bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                                            {pendingCount}
+                                        </span>
+                                    )}
+                                </>
+                            )}
+                        </NavLink>
+                    ))}
                 </nav>
 
                 <div className="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
@@ -432,7 +448,27 @@ const AdminDashboard = () => {
                         </button>
                         <div>
                             <p className="text-xs font-bold text-[#1E3A8A] uppercase tracking-wider">Operational Control</p>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{activeTab}</h1>
+                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight flex flex-wrap items-center gap-2.5">
+                                <span>
+                                    {activeTab === 'Complaints'
+                                        ? t('admin.master_register.title', 'Master Register')
+                                        : activeTab}
+                                </span>
+                                {activeTab === 'Complaints' && (
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-blue-50 text-[#1E3A8A] border border-blue-200 tabular-nums">
+                                        {t('admin.master_register.total_count', { count: complaints.length, defaultValue: '{{count}} total' })}
+                                    </span>
+                                )}
+                            </h1>
+                            {activeTab === 'Overview' && (
+                                <Link
+                                    to="/admin/master-register"
+                                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
+                                >
+                                    {t('admin.overview.open_master_register', 'Open Master Register')}
+                                    <ChevronRight size={14} aria-hidden="true" />
+                                </Link>
+                            )}
                         </div>
                     </div>
 
@@ -530,79 +566,25 @@ const AdminDashboard = () => {
                                 </div>
                             </div>
                         </div>
-
-                        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                            <div className="tricolor-bar" aria-hidden="true" />
-                            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap justify-between items-center gap-2">
-                                <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Recent Complaints</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab('Complaints')}
-                                    className="text-xs font-semibold text-[#1D4ED8] hover:underline inline-flex items-center gap-1 min-h-[36px]"
-                                >
-                                    View All ({filteredComplaints.length}) <ChevronRight size={15} aria-hidden="true" />
-                                </button>
-                            </div>
-                            <ComplaintsTable
-                                complaints={filteredComplaints.slice(0, 8)}
-                                allOfficers={officers}
-                                onAction={handleAction}
-                                setCommandModal={setCommandModal}
-                                setCommandInput={setCommandInput}
-                            />
-                        </div>
                     </div>
                 )}
 
-                {/* COMPLAINTS */}
+                {/* COMPLAINTS / MASTER REGISTER */}
                 {activeTab === 'Complaints' && (
-                    <div className="space-y-4">
-                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap gap-4 items-center justify-between">
-                                <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Consolidated Master Registry</h2>
-                                <div className="flex items-center gap-5">
-                                    <div className="text-right">
-                                        <span className="text-xs text-slate-500 block">Total</span>
-                                        <span className="text-sm font-bold text-[#1E3A8A] tabular-nums">{complaints.length}</span>
-                                    </div>
-                                    <div className="text-right">
-                                        <span className="text-xs text-slate-500 block">Action Needed</span>
-                                        <span className="text-sm font-bold text-red-700 tabular-nums">{pendingCount}</span>
-                                    </div>
-                                    <div className="text-right">
-                                        <span className="text-xs text-slate-500 block">Resolved</span>
-                                        <span className="text-sm font-bold text-[#15803D] tabular-nums">{resolvedCount}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <ComplaintsTable
-                                complaints={paginatedComplaints}
-                                allOfficers={officers}
-                                onAction={handleAction}
-                                setCommandModal={setCommandModal}
-                                setCommandInput={setCommandInput}
-                            />
-                        </div>
-
-                        {totalComplaintPages > 1 && (
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-5 py-3.5 shadow-sm">
-                                <p className="text-xs font-semibold text-slate-600">
-                                    Showing {paginatedComplaints.length} of {filteredComplaints.length} records
-                                </p>
-                                <div className="flex items-center gap-2">
-                                    <Button variant="secondary" size="sm" disabled={complaintsPage === 1} onClick={() => setComplaintsPage((p) => p - 1)}>
-                                        Previous
-                                    </Button>
-                                    <span className="text-xs font-bold text-slate-800 px-3 tabular-nums">
-                                        {complaintsPage} / {totalComplaintPages}
-                                    </span>
-                                    <Button variant="secondary" size="sm" disabled={complaintsPage === totalComplaintPages} onClick={() => setComplaintsPage((p) => p + 1)}>
-                                        Next
-                                    </Button>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    <MasterRegister
+                        totalComplaints={complaints.length}
+                        filteredComplaintsCount={filteredComplaints.length}
+                        paginatedComplaints={paginatedComplaints}
+                        officers={officers}
+                        pendingCount={pendingCount}
+                        resolvedCount={resolvedCount}
+                        complaintsPage={currentComplaintPage}
+                        totalComplaintPages={totalComplaintPages}
+                        setComplaintsPage={setComplaintsPage}
+                        onAction={handleAction}
+                        setCommandModal={setCommandModal}
+                        setCommandInput={setCommandInput}
+                    />
                 )}
 
                 {/* OFFICERS */}
@@ -838,10 +820,11 @@ const AdminDashboard = () => {
                         </div>
                         <div className="flex flex-wrap gap-3">
                             <Button variant="secondary" onClick={fetchAll}>Refresh Live Data</Button>
-                            <Button onClick={() => setActiveTab('Departments')}>Manage Department SLAs</Button>
+                            <Button onClick={() => navigate('/admin/departments')}>Manage Department SLAs</Button>
                         </div>
                     </div>
                 )}
+                <Outlet />
             </main>
 
             {/* Department & Officer Modal */}
