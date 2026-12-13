@@ -244,7 +244,7 @@ const AdminDashboard = () => {
         setSaving(true);
         try {
             if (editingOfficerId) await api.patch(`/auth/officers/${editingOfficerId}`, officerForm);
-            else await api.post('/auth/register', { ...officerForm, role: 'Officer' });
+            else await api.post('/auth/officers', officerForm);
             setShowOfficerModal(false);
             addToast(editingOfficerId ? 'Officer updated' : 'Officer commissioned');
             await fetchAll();

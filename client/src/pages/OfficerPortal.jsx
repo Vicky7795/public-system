@@ -3,19 +3,18 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
-import { User, Phone, Mail, Lock, Building2, ShieldCheck, Eye, EyeOff, Shield } from 'lucide-react';
+import { User, Phone, Mail, Lock, Building2, ShieldCheck, Eye, EyeOff, Shield, KeyRound } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input, Select } from '../components/ui';
 
 const OfficerPortal = () => {
     const { t } = useTranslation();
-    // Options: 'Officer Login', 'Officer Registration', 'Admin Login', 'Admin Registration'
+    // Options: 'Officer Login', 'Officer Registration', 'Admin Login'
     const [activeTab, setActiveTab] = useState('Officer Login');
 
-    // Registration States
-    const [regOfficerData, setRegOfficerData] = useState({ name: '', phone: '', email: '', departmentId: '' });
-    const [officerSecret, setOfficerSecret] = useState('');
-    const [regAdminData, setRegAdminData] = useState({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+    // Officer Registration States
+    const [regOfficerData, setRegOfficerData] = useState({ name: '', phone: '', email: '', password: '', departmentId: '' });
+    const [inviteCode, setInviteCode] = useState('');
 
     // Login States
     const [loginData, setLoginData] = useState({ email: '', password: '' });
@@ -23,9 +22,8 @@ const OfficerPortal = () => {
 
     // Shared UI States
     const [showLoginPassword, setShowLoginPassword] = useState(false);
-    const [showOfficerSecret, setShowOfficerSecret] = useState(false);
-    const [showAdminRegPassword, setShowAdminRegPassword] = useState(false);
-    const [showAdminConfirmPassword, setShowAdminConfirmPassword] = useState(false);
+    const [showOfficerPassword, setShowOfficerPassword] = useState(false);
+    const [showInviteCode, setShowInviteCode] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [departments, setDepartments] = useState([]);
@@ -56,38 +54,29 @@ const OfficerPortal = () => {
 
     const handleOfficerSubmit = async (e) => {
         e.preventDefault();
-        if (!regOfficerData.departmentId) return setError('Department is required');
-        if (officerSecret !== 'officer123') return setError('Invalid Access Key');
+        if (!regOfficerData.departmentId) {
+            return setError(t('officer_auth.department_required', 'Department is required'));
+        }
+        if (regOfficerData.password.length < 6) {
+            return setError(t('common.validation.password_min', 'Password must be at least 6 characters.'));
+        }
+        if (!inviteCode.trim()) {
+            return setError(t('officer_auth.invite_code_required', 'Invite code is required'));
+        }
 
         setLoading(true);
         setError('');
         try {
-            const { data } = await api.post('/auth/register', { ...regOfficerData, role: 'Officer', password: 'officer123' });
-            toast.success('Registration Successful');
+            const { data } = await api.post('/auth/officer-register', {
+                ...regOfficerData,
+                inviteCode: inviteCode.trim()
+            });
+            toast.success(t('officer_auth.registration_success', 'Registration Successful'));
             localStorage.setItem('token', data.token);
             localStorage.setItem('user', JSON.stringify(data.user));
             setTimeout(() => navigate('/officer', { replace: true }), 1000);
         } catch (err) {
-            setError(err.response?.data?.message || 'Internal Server Error');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleAdminRegister = async (e) => {
-        e.preventDefault();
-        if (regAdminData.password !== regAdminData.confirmPassword) return setError('Passwords do not match');
-
-        setLoading(true);
-        setError('');
-        try {
-            const { data } = await api.post('/auth/register', { ...regAdminData, role: 'Admin' });
-            toast.success('Admin Created');
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('user', JSON.stringify(data.user));
-            setTimeout(() => navigate('/admin', { replace: true }), 1000);
-        } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed');
+            setError(err.response?.data?.message || t('common.auth.reg_error_failed', 'Registration failed'));
         } finally {
             setLoading(false);
         }
@@ -124,10 +113,14 @@ const OfficerPortal = () => {
 
     // Derive role group ('Officer' | 'Admin') and mode ('Login' | 'Registration') from activeTab
     const roleGroup = activeTab.startsWith('Admin') ? 'Admin' : 'Officer';
-    const mode = activeTab.endsWith('Registration') ? 'Registration' : 'Login';
+    const mode = activeTab === 'Officer Registration' ? 'Registration' : 'Login';
 
     const switchRoleOrMode = (nextRole, nextMode) => {
-        setActiveTab(`${nextRole} ${nextMode}`);
+        if (nextRole === 'Admin') {
+            setActiveTab('Admin Login');
+        } else {
+            setActiveTab(`Officer ${nextMode}`);
+        }
         setError('');
     };
 
@@ -183,111 +176,43 @@ const OfficerPortal = () => {
                     </div>
 
                     <Input
-                        label={t('officer_auth.secret_key', 'Secret Access Key')}
-                        type={showOfficerSecret ? 'text' : 'password'}
-                        required
-                        autoComplete="new-password"
-                        icon={<Lock size={18} />}
-                        placeholder={t('officer_auth.secret_key_placeholder', 'Enter provided access key')}
-                        value={officerSecret}
-                        onChange={(e) => setOfficerSecret(e.target.value)}
-                        rightElement={
-                            <button
-                                type="button"
-                                onClick={() => setShowOfficerSecret((prev) => !prev)}
-                                aria-label={showOfficerSecret ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
-                            >
-                                {showOfficerSecret ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                        }
-                    />
-
-                    <Button type="submit" loading={loading} className="w-full" size="lg">
-                        {t('officer_auth.register_duty_btn', 'Register for Duty')}
-                    </Button>
-                </form>
-            );
-        }
-
-        if (activeTab === 'Admin Registration') {
-            return (
-                <form onSubmit={handleAdminRegister} className="space-y-4">
-                    <Input
-                        label={t('common.auth.full_name_label')}
-                        type="text"
-                        required
-                        autoComplete="name"
-                        icon={<User size={18} />}
-                        placeholder={t('common.auth.full_name_placeholder')}
-                        value={regAdminData.name}
-                        onChange={(e) => setRegAdminData({ ...regAdminData, name: e.target.value })}
-                    />
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input
-                            label={t('officer_auth.contact_number', 'Contact Number')}
-                            type="tel"
-                            required
-                            icon={<Phone size={18} />}
-                            placeholder={t('common.auth.phone_placeholder')}
-                            value={regAdminData.phone}
-                            onChange={(e) => setRegAdminData({ ...regAdminData, phone: e.target.value })}
-                        />
-                        <Input
-                            label={t('common.auth.email_label', 'Email')}
-                            type="email"
-                            required
-                            icon={<Mail size={18} />}
-                            placeholder="admin@gov.in"
-                            value={regAdminData.email}
-                            onChange={(e) => setRegAdminData({ ...regAdminData, email: e.target.value })}
-                        />
-                    </div>
-
-                    <Input
                         label={t('common.auth.password_label', 'Password')}
-                        type={showAdminRegPassword ? 'text' : 'password'}
+                        type={showOfficerPassword ? 'text' : 'password'}
                         required
                         autoComplete="new-password"
                         icon={<Lock size={18} />}
                         placeholder={t('common.auth.password_placeholder')}
-                        value={regAdminData.password}
-                        onChange={(e) => setRegAdminData({ ...regAdminData, password: e.target.value })}
+                        value={regOfficerData.password}
+                        onChange={(e) => setRegOfficerData({ ...regOfficerData, password: e.target.value })}
                         rightElement={
                             <button
                                 type="button"
-                                onClick={() => setShowAdminRegPassword((prev) => !prev)}
-                                aria-label={showAdminRegPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                                onClick={() => setShowOfficerPassword((prev) => !prev)}
+                                aria-label={showOfficerPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
                                 className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
                             >
-                                {showAdminRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                {showOfficerPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                         }
                     />
 
                     <Input
-                        label={t('common.auth.confirm_password')}
-                        type={showAdminConfirmPassword ? 'text' : 'password'}
+                        label={t('officer_auth.invite_code', 'Invite code')}
+                        type={showInviteCode ? 'text' : 'password'}
                         required
-                        autoComplete="new-password"
-                        icon={<Lock size={18} />}
-                        placeholder={t('common.auth.password_placeholder')}
-                        value={regAdminData.confirmPassword}
-                        error={
-                            regAdminData.confirmPassword && regAdminData.password !== regAdminData.confirmPassword
-                                ? t('common.auth.passwords_mismatch')
-                                : ''
-                        }
-                        onChange={(e) => setRegAdminData({ ...regAdminData, confirmPassword: e.target.value })}
+                        autoComplete="off"
+                        icon={<KeyRound size={18} />}
+                        placeholder={t('officer_auth.invite_code_placeholder', 'Enter official invite code')}
+                        value={inviteCode}
+                        onChange={(e) => setInviteCode(e.target.value)}
                         rightElement={
                             <button
                                 type="button"
-                                onClick={() => setShowAdminConfirmPassword((prev) => !prev)}
-                                aria-label={showAdminConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
+                                onClick={() => setShowInviteCode((prev) => !prev)}
+                                aria-label={showInviteCode ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
                                 className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
                             >
-                                {showAdminConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                {showInviteCode ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                         }
                     />
@@ -365,7 +290,7 @@ const OfficerPortal = () => {
             fallbackPath="/"
             icon={<Shield size={28} className="text-[#1E3A8A]" aria-hidden="true" />}
         >
-            {/* Primary Group Switcher (Officer vs Admin) + Secondary Toggle (Login vs Register) */}
+            {/* Primary Group Switcher (Officer vs Admin) + Officer Login/Register Toggle */}
             <div className="space-y-2.5 mb-5">
                 <div role="tablist" aria-label="Portal role group" className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
                     {[
@@ -392,30 +317,32 @@ const OfficerPortal = () => {
                     })}
                 </div>
 
-                <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-2 gap-1.5 bg-slate-50 border border-slate-200 p-1 rounded-xl">
-                    {[
-                        { id: 'Login', label: t('officer_auth.mode_login', 'Login') },
-                        { id: 'Registration', label: t('officer_auth.mode_register', 'Register') },
-                    ].map((m) => {
-                        const selected = mode === m.id;
-                        return (
-                            <button
-                                key={m.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={selected}
-                                onClick={() => switchRoleOrMode(roleGroup, m.id)}
-                                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                                    selected
-                                        ? 'bg-white text-[#1E3A8A] border border-slate-200'
-                                        : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                {m.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                {roleGroup === 'Officer' && (
+                    <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-2 gap-1.5 bg-slate-50 border border-slate-200 p-1 rounded-xl">
+                        {[
+                            { id: 'Login', label: t('officer_auth.mode_login', 'Login') },
+                            { id: 'Registration', label: t('officer_auth.mode_register', 'Register') },
+                        ].map((m) => {
+                            const selected = mode === m.id;
+                            return (
+                                <button
+                                    key={m.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={selected}
+                                    onClick={() => switchRoleOrMode(roleGroup, m.id)}
+                                    className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                        selected
+                                            ? 'bg-white text-[#1E3A8A] border border-slate-200'
+                                            : 'text-slate-600 hover:text-slate-900'
+                                    }`}
+                                >
+                                    {m.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
 
             {error && (

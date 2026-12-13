@@ -88,24 +88,34 @@ const startServer = async () => {
         };
         
         const seedAdmin = async () => {
-            const admin = await User.findOne({ role: 'Admin' });
-            if (!admin) {
-                const adminEmail = process.env.ADMIN_EMAIL;
-                const adminPassword = process.env.ADMIN_PASSWORD;
-                if (!adminEmail || !adminPassword) {
-                    console.warn('⚠️ No Admin found and ADMIN_EMAIL / ADMIN_PASSWORD not set. Skipping default admin creation.');
-                    return;
+            const admin = await User.findOne({ role: 'Admin' }).select('email role');
+            const adminEmail = process.env.ADMIN_EMAIL;
+            const adminPassword = process.env.ADMIN_PASSWORD;
+            const normalizedEnvEmail = adminEmail ? adminEmail.toLowerCase().trim() : '';
+
+            if (admin) {
+                if (normalizedEnvEmail && admin.email !== normalizedEnvEmail) {
+                    console.warn(
+                        `⚠️ Existing Admin (${admin.email}) differs from ADMIN_EMAIL (${normalizedEnvEmail}). Skipping creation to preserve single-Admin rule.`
+                    );
                 }
-                console.log('👤 No Admin found. Creating default admin...');
-                await User.create({
-                    name: 'System Administrator',
-                    email: adminEmail.toLowerCase().trim(),
-                    password: bcrypt.hashSync(adminPassword, 10),
-                    role: 'Admin',
-                    phone: '0000000000'
-                });
-                console.log(`✅ Default Admin created: ${adminEmail.toLowerCase().trim()}`);
+                return;
             }
+
+            if (!normalizedEnvEmail || !adminPassword) {
+                console.warn('⚠️ No Admin found and ADMIN_EMAIL / ADMIN_PASSWORD not set. Skipping default admin creation.');
+                return;
+            }
+
+            console.log('👤 No Admin found. Creating default admin...');
+            await User.create({
+                name: 'System Administrator',
+                email: normalizedEnvEmail,
+                password: bcrypt.hashSync(adminPassword, 10),
+                role: 'Admin',
+                phone: '0000000000'
+            });
+            console.log(`✅ Default Admin created: ${normalizedEnvEmail}`);
         };
 
         await seedAdmin();

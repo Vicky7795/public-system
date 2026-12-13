@@ -26,4 +26,10 @@ const userSchema = new mongoose.Schema({
     otpAttempts: { type: Number, default: 0 }
 }, { timestamps: true });
 
+// Enforce at most one Admin account at the database level
+userSchema.index(
+    { role: 1 },
+    { unique: true, partialFilterExpression: { role: 'Admin' } }
+);
+
 module.exports = mongoose.model('User', userSchema);

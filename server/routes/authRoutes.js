@@ -3,11 +3,39 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const nodemailer = require('nodemailer');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
+const Department = require('../models/Department');
+const { auth, adminAuth } = require('../middleware/auth');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+const sanitizeOfficer = (userDoc) => {
+    if (!userDoc) return null;
+    const obj = typeof userDoc.toObject === 'function' ? userDoc.toObject() : { ...userDoc };
+    delete obj.password;
+    delete obj.resetToken;
+    delete obj.resetTokenExpiry;
+    delete obj.otp;
+    delete obj.otpExpiry;
+    delete obj.otpAttempts;
+    return obj;
+};
+
+const verifyInviteCode = (candidate) => {
+    const expected = process.env.OFFICER_INVITE_CODE;
+    if (typeof expected !== 'string' || !expected.trim()) {
+        return { configured: false, valid: false };
+    }
+    if (typeof candidate !== 'string' || !candidate) {
+        return { configured: true, valid: false };
+    }
+    const candidateDigest = crypto.createHash('sha256').update(candidate).digest();
+    const expectedDigest = crypto.createHash('sha256').update(expected).digest();
+    return { configured: true, valid: crypto.timingSafeEqual(candidateDigest, expectedDigest) };
+};
 
 // Nodemailer transporter (Gmail SMTP)
 const createTransporter = () => {
@@ -20,58 +48,135 @@ const createTransporter = () => {
     });
 };
 
-// Register
+// Public Citizen Registration ONLY (ignores any client-supplied role)
 router.post('/register', async (req, res) => {
     try {
-        console.log('Incoming Registration Request:', req.body);
-        const { name, phone, email, password, role, departmentId, assignedArea, designation, status } = req.body;
-        const normalizedEmail = email?.toLowerCase().trim();
+        const { name, phone, email, password } = req.body || {};
+
+        const trimmedName = typeof name === 'string' ? name.trim() : '';
+        if (!trimmedName) return res.status(400).json({ message: 'Full name is required' });
+
+        const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
         if (!normalizedEmail) return res.status(400).json({ message: 'Email is required' });
 
-        const normalizedPhone = phone?.toString().trim();
+        const normalizedPhone = phone !== undefined && phone !== null ? phone.toString().trim() : '';
         if (!normalizedPhone) return res.status(400).json({ message: 'Phone number is required' });
 
-        // 1. Check if email exists
-        let user = await User.findOne({ email: normalizedEmail });
-        if (user) {
-            console.log(`Registration blocked: Email ${normalizedEmail} already taken.`);
+        if (typeof password !== 'string' || password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' });
+        }
+
+        const existingEmail = await User.findOne({ email: normalizedEmail }).select('_id');
+        if (existingEmail) {
             return res.status(400).json({ message: 'User already exists with this email address' });
         }
 
-        // 2. Check if phone exists (to avoid relying solely on catch block for common errors)
-        const existingPhone = await User.findOne({ phone: normalizedPhone });
+        const existingPhone = await User.findOne({ phone: normalizedPhone }).select('_id');
         if (existingPhone) {
-            console.log(`Registration blocked: Phone ${normalizedPhone} already taken.`);
             return res.status(400).json({ message: 'User already exists with this phone number' });
         }
 
-        const userData = {
-            name,
+        const user = new User({
+            name: trimmedName,
             phone: normalizedPhone,
             email: normalizedEmail,
             password: bcrypt.hashSync(password, 10),
-            role
-        };
-
-        if (role === 'Officer') {
-            userData.departmentId = departmentId;
-            userData.assignedArea = assignedArea;
-            userData.designation = designation || 'Officer';
-            userData.status = status || 'Active';
-        }
-
-        user = new User(userData);
+            role: 'Citizen'
+        });
         await user.save();
 
         const token = jwt.sign({ id: user._id, role: user.role, departmentId: user.departmentId }, process.env.JWT_SECRET);
-        res.json({ token, user: { id: user._id, name, role: user.role, departmentId: user.departmentId } });
+        res.json({ token, user: { id: user._id, name: user.name, role: user.role, departmentId: user.departmentId } });
     } catch (err) {
-        console.error('Registration Error:', err);
+        console.error('Registration Error:', err.message);
         if (err.code === 11000) {
             const field = err.keyPattern ? Object.keys(err.keyPattern)[0] : 'field';
             return res.status(400).json({ message: `${field.charAt(0).toUpperCase() + field.slice(1)} already exists. Please use another or login.` });
         }
         res.status(500).json({ message: err.message || 'Server error during registration' });
+    }
+});
+
+// Disabled Admin Registration Routes
+router.post('/admin/register', (req, res) => {
+    return res.status(403).json({ message: 'Registration is not permitted.' });
+});
+
+router.post('/admin-register', (req, res) => {
+    return res.status(403).json({ message: 'Registration is not permitted.' });
+});
+
+// Officer Self-Registration (Invite-Code Gated, Role Locked to Officer)
+router.post('/officer-register', async (req, res) => {
+    try {
+        const body = req.body || {};
+        if (Object.prototype.hasOwnProperty.call(body, 'role') && body.role !== undefined && body.role !== 'Officer') {
+            return res.status(403).json({ message: 'Role assignment is not permitted.' });
+        }
+
+        const { configured, valid } = verifyInviteCode(body.inviteCode);
+        if (!configured) {
+            return res.status(403).json({ message: 'Officer registration is currently disabled.' });
+        }
+        if (!valid) {
+            return res.status(403).json({ message: 'Invalid invite code.' });
+        }
+
+        const { name, phone, email, password, departmentId, assignedArea, designation } = body;
+
+        const trimmedName = typeof name === 'string' ? name.trim() : '';
+        if (!trimmedName) return res.status(400).json({ message: 'Full name is required' });
+
+        const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+        if (!normalizedEmail) return res.status(400).json({ message: 'Email is required' });
+
+        const normalizedPhone = phone !== undefined && phone !== null ? phone.toString().trim() : '';
+        if (!normalizedPhone) return res.status(400).json({ message: 'Phone number is required' });
+
+        if (typeof password !== 'string' || password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' });
+        }
+
+        if (!departmentId || !mongoose.isValidObjectId(departmentId)) {
+            return res.status(400).json({ message: 'Valid department is required' });
+        }
+        const deptExists = await Department.exists({ _id: departmentId });
+        if (!deptExists) {
+            return res.status(400).json({ message: 'Selected department does not exist' });
+        }
+
+        const existingEmail = await User.findOne({ email: normalizedEmail }).select('_id');
+        if (existingEmail) {
+            return res.status(400).json({ message: 'User already exists with this email address' });
+        }
+
+        const existingPhone = await User.findOne({ phone: normalizedPhone }).select('_id');
+        if (existingPhone) {
+            return res.status(400).json({ message: 'User already exists with this phone number' });
+        }
+
+        const user = new User({
+            name: trimmedName,
+            phone: normalizedPhone,
+            email: normalizedEmail,
+            password: bcrypt.hashSync(password, 10),
+            role: 'Officer',
+            departmentId,
+            assignedArea: typeof assignedArea === 'string' && assignedArea.trim() ? assignedArea.trim() : undefined,
+            designation: typeof designation === 'string' && designation.trim() ? designation.trim() : 'Officer',
+            status: 'Active'
+        });
+        await user.save();
+
+        const token = jwt.sign({ id: user._id, role: user.role, departmentId: user.departmentId }, process.env.JWT_SECRET);
+        res.json({ token, user: { id: user._id, name: user.name, role: user.role, departmentId: user.departmentId } });
+    } catch (err) {
+        console.error('Officer Registration Error:', err.message);
+        if (err.code === 11000) {
+            const field = err.keyPattern ? Object.keys(err.keyPattern)[0] : 'field';
+            return res.status(400).json({ message: `${field.charAt(0).toUpperCase() + field.slice(1)} already exists. Please use another or login.` });
+        }
+        res.status(500).json({ message: err.message || 'Server error during officer registration' });
     }
 });
 
@@ -144,8 +249,70 @@ router.post('/officer/login', async (req, res) => {
 
 });
 
-// Get all Officers (for Admin Management)
-router.get('/officers', async (req, res) => {
+// Create Officer (Admin Only)
+router.post('/officers', auth, adminAuth, async (req, res) => {
+    try {
+        const body = req.body || {};
+        if (Object.prototype.hasOwnProperty.call(body, 'role') && body.role !== undefined && body.role !== 'Officer') {
+            return res.status(403).json({ message: 'Role assignment is not permitted.' });
+        }
+
+        const { name, phone, email, password, departmentId, assignedArea, designation, status } = body;
+
+        const trimmedName = typeof name === 'string' ? name.trim() : '';
+        if (!trimmedName) return res.status(400).json({ message: 'Full name is required' });
+
+        const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+        if (!normalizedEmail) return res.status(400).json({ message: 'Email is required' });
+
+        const normalizedPhone = phone !== undefined && phone !== null ? phone.toString().trim() : '';
+        if (!normalizedPhone) return res.status(400).json({ message: 'Phone number is required' });
+
+        if (typeof password !== 'string' || password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' });
+        }
+
+        if (departmentId && !mongoose.isValidObjectId(departmentId)) {
+            return res.status(400).json({ message: 'Invalid department ID' });
+        }
+
+        const existingEmail = await User.findOne({ email: normalizedEmail }).select('_id');
+        if (existingEmail) {
+            return res.status(400).json({ message: 'User already exists with this email address' });
+        }
+
+        const existingPhone = await User.findOne({ phone: normalizedPhone }).select('_id');
+        if (existingPhone) {
+            return res.status(400).json({ message: 'User already exists with this phone number' });
+        }
+
+        const safeStatus = status === 'Inactive' ? 'Inactive' : 'Active';
+        const officer = new User({
+            name: trimmedName,
+            phone: normalizedPhone,
+            email: normalizedEmail,
+            password: bcrypt.hashSync(password, 10),
+            role: 'Officer',
+            departmentId: departmentId || undefined,
+            assignedArea: typeof assignedArea === 'string' && assignedArea.trim() ? assignedArea.trim() : undefined,
+            designation: typeof designation === 'string' && designation.trim() ? designation.trim() : 'Officer',
+            status: safeStatus
+        });
+        await officer.save();
+
+        res.status(201).json({ message: 'Officer created successfully', officer: sanitizeOfficer(officer) });
+    } catch (err) {
+        console.error('Create Officer Error:', err.message);
+        if (err.code === 11000) {
+            const field = err.keyPattern ? Object.keys(err.keyPattern)[0] : 'field';
+            return res.status(400).json({ message: `${field.charAt(0).toUpperCase() + field.slice(1)} already exists. Please use another.` });
+        }
+        res.status(500).json({ message: err.message || 'Server error creating officer' });
+    }
+});
+
+// Get all Officers (Admin Only)
+router.get('/officers', auth, adminAuth, async (req, res) => {
     try {
         const officers = await User.find({ role: 'Officer' }, 'name email phone departmentId assignedArea designation status resolvedCount overdueCount escalatedCount')
             .populate('departmentId', 'departmentName');
@@ -155,13 +322,15 @@ router.get('/officers', async (req, res) => {
     }
 });
 
-// Get Single Officer (or Admin)
-router.get('/officers/:id', async (req, res) => {
+// Get Single Officer or Admin (Admin Only)
+router.get('/officers/:id', auth, adminAuth, async (req, res) => {
     try {
         const officer = await User.findOne({
             _id: req.params.id,
             role: { $in: ['Officer', 'Admin'] }
-        }).populate('departmentId', 'departmentName');
+        })
+            .select('-password -resetToken -resetTokenExpiry -otp -otpExpiry -otpAttempts')
+            .populate('departmentId', 'departmentName');
         if (!officer) return res.status(404).json({ message: 'Officer not found' });
         res.json(officer);
     } catch (err) {
@@ -169,30 +338,49 @@ router.get('/officers/:id', async (req, res) => {
     }
 });
 
-// Update Officer
-router.patch('/officers/:id', async (req, res) => {
+// Update Officer (Admin Only)
+router.patch('/officers/:id', auth, adminAuth, async (req, res) => {
     try {
-        const { name, email, phone, departmentId, assignedArea, designation, status } = req.body;
+        const body = req.body || {};
+        if (Object.prototype.hasOwnProperty.call(body, 'role') && body.role !== undefined && body.role !== 'Officer') {
+            return res.status(403).json({ message: 'Role assignment is not permitted.' });
+        }
+
+        const { name, email, phone, departmentId, assignedArea, designation, status } = body;
         const officer = await User.findById(req.params.id);
         if (!officer || officer.role !== 'Officer') return res.status(404).json({ message: 'Officer not found' });
 
-        if (name) officer.name = name;
-        if (email) officer.email = email;
-        if (phone) officer.phone = phone;
-        if (departmentId) officer.departmentId = departmentId;
-        if (assignedArea) officer.assignedArea = assignedArea;
-        if (designation) officer.designation = designation;
-        if (status) officer.status = status;
+        if (typeof name === 'string' && name.trim()) officer.name = name.trim();
+        if (typeof email === 'string' && email.trim()) officer.email = email.toLowerCase().trim();
+        if (phone !== undefined && phone !== null && phone.toString().trim()) officer.phone = phone.toString().trim();
+        if (departmentId) {
+            if (!mongoose.isValidObjectId(departmentId)) {
+                return res.status(400).json({ message: 'Invalid department ID' });
+            }
+            officer.departmentId = departmentId;
+        }
+        if (typeof assignedArea === 'string') officer.assignedArea = assignedArea.trim();
+        if (typeof designation === 'string' && designation.trim()) officer.designation = designation.trim();
+        if (status !== undefined) {
+            if (!['Active', 'Inactive'].includes(status)) {
+                return res.status(400).json({ message: 'Invalid officer status' });
+            }
+            officer.status = status;
+        }
 
         await officer.save();
-        res.json({ message: 'Officer updated successfully', officer });
+        res.json({ message: 'Officer updated successfully', officer: sanitizeOfficer(officer) });
     } catch (err) {
+        if (err.code === 11000) {
+            const field = err.keyPattern ? Object.keys(err.keyPattern)[0] : 'field';
+            return res.status(400).json({ message: `${field.charAt(0).toUpperCase() + field.slice(1)} already exists.` });
+        }
         res.status(500).json({ message: err.message });
     }
 });
 
-// Delete Officer
-router.delete('/officers/:id', async (req, res) => {
+// Delete Officer (Admin Only)
+router.delete('/officers/:id', auth, adminAuth, async (req, res) => {
     try {
         const officer = await User.findById(req.params.id);
         if (!officer || officer.role !== 'Officer') return res.status(404).json({ message: 'Officer not found' });
@@ -208,7 +396,10 @@ router.delete('/officers/:id', async (req, res) => {
 // Google Sign-In
 router.post('/google', async (req, res) => {
     try {
-        const { credential } = req.body;
+        const { credential } = req.body || {};
+        if (!credential || typeof credential !== 'string') {
+            return res.status(400).json({ message: 'Google credential is required' });
+        }
         const ticket = await client.verifyIdToken({
             idToken: credential,
             audience: process.env.GOOGLE_CLIENT_ID
@@ -221,7 +412,7 @@ router.post('/google', async (req, res) => {
         });
 
         if (!user) {
-            // Create new Citizen user
+            // Create new Citizen user (role locked to Citizen)
             user = new User({
                 name,
                 email: normalizedEmail,
@@ -254,8 +445,6 @@ router.post('/google', async (req, res) => {
         res.status(500).json({ message: 'Google authentication failed' });
     }
 });
-
-const { auth } = require('../middleware/auth');
 
 // Get Notifications
 router.get('/notifications', auth, async (req, res) => {

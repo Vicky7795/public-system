@@ -305,8 +305,7 @@
     "tabs": {
       "officer_login": "अधिकारी लॉगिन",
       "officer_register": "अधिकारी पंजीकरण",
-      "admin_login": "एडमिन लॉगिन",
-      "admin_register": "एडमिन पंजीकरण"
+      "admin_login": "एडमिन लॉगिन"
     },
     "official_email": "आधिकारिक ईमेल आईडी",
     "secret_key": "सीक्रेट एक्सेस कुंजी",
@@ -341,6 +340,11 @@
     "officer_group": "अधिकारी",
     "admin_group": "प्रशासक (Admin)",
     "mode_login": "लॉगिन",
-    "mode_register": "पंजीकरण"
+    "mode_register": "पंजीकरण",
+    "invite_code": "Invite Code",
+    "invite_code_placeholder": "Enter official invite code",
+    "invite_code_required": "Invite code is required",
+    "department_required": "Department is required",
+    "registration_success": "Registration Successful"
   }
 }

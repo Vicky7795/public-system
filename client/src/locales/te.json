@@ -308,8 +308,7 @@
     "tabs": {
       "officer_login": "Officer Login",
       "officer_register": "Officer Register",
-      "admin_login": "Admin Login",
-      "admin_register": "Admin Register"
+      "admin_login": "Admin Login"
     },
     "official_email": "Official Email ID",
     "secret_key": "Secret Access Key",
@@ -344,6 +343,11 @@
     "officer_group": "Officer",
     "admin_group": "Admin",
     "mode_login": "Login",
-    "mode_register": "Register"
+    "mode_register": "Register",
+    "invite_code": "Invite Code",
+    "invite_code_placeholder": "Enter official invite code",
+    "invite_code_required": "Invite code is required",
+    "department_required": "Department is required",
+    "registration_success": "Registration Successful"
   }
 }
