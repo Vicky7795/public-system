@@ -297,34 +297,40 @@ const TrackTicket = () => {
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                         <div>
                                             <p className="font-bold text-slate-900 text-base leading-tight">{result.officer.name}</p>
-                                            <p className="text-xs text-slate-600 font-medium mt-1">
-                                                {dept?.departmentName || result.category || 'Department Officer'}
+                                            <p className="text-xs text-slate-600 font-medium mt-1 capitalize">
+                                                {result.officer.department || dept?.departmentName || result.category || 'Department Officer'}
                                             </p>
-                                            <p className="text-sm text-[#1E3A8A] font-semibold mt-1">{result.officer.phone}</p>
-                                        </div>
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                                            <a
-                                                href={`tel:${result.officer.phone?.replace(/\s+/g, '')}`}
-                                                onClick={(e) => {
-                                                    if (!/Mobi|Android|iPhone/i.test(navigator.userAgent)) {
-                                                        e.preventDefault();
-                                                        toast(`Officer Contact: ${result.officer.phone}`);
-                                                    }
-                                                }}
-                                                className="min-h-[44px] inline-flex items-center gap-2 bg-[#1E3A8A] text-white px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#1D4ED8] transition-colors"
-                                            >
-                                                <Phone size={15} aria-hidden="true" /> {t('track.call_now')}
-                                            </a>
-                                            {result.officer.whatsapp && (
-                                                <Button
-                                                    variant="success"
-                                                    onClick={() => handleWhatsApp(result.officer.whatsapp)}
-                                                    icon={<MessageSquare size={15} />}
-                                                >
-                                                    {t('track.whatsapp', 'WhatsApp')}
-                                                </Button>
+                                            {result.officer.phone && (
+                                                <p className="text-sm text-[#1E3A8A] font-semibold mt-1">{result.officer.phone}</p>
                                             )}
                                         </div>
+                                        {(result.officer.phone || result.officer.whatsapp) && (
+                                            <div className="flex flex-wrap items-center gap-2.5">
+                                                {result.officer.phone && (
+                                                    <a
+                                                        href={`tel:${result.officer.phone.replace(/\s+/g, '')}`}
+                                                        onClick={(e) => {
+                                                            if (!/Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+                                                                e.preventDefault();
+                                                                toast(`Officer Contact: ${result.officer.phone}`);
+                                                            }
+                                                        }}
+                                                        className="min-h-[44px] inline-flex items-center gap-2 bg-[#1E3A8A] text-white px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#1D4ED8] transition-colors"
+                                                    >
+                                                        <Phone size={15} aria-hidden="true" /> {t('track.call_now')}
+                                                    </a>
+                                                )}
+                                                {result.officer.whatsapp && (
+                                                    <Button
+                                                        variant="success"
+                                                        onClick={() => handleWhatsApp(result.officer.whatsapp)}
+                                                        icon={<MessageSquare size={15} />}
+                                                    >
+                                                        {t('track.whatsapp', 'WhatsApp')}
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="flex items-start gap-2.5 text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">

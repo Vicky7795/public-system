@@ -897,54 +897,32 @@ router.get('/track/:ticketId', async (req, res) => {
     try {
         const ticketId = req.params.ticketId.trim().toUpperCase();
         let complaint = await Complaint.findOne({ ticketId })
-            .populate('assignedOfficerId', 'name phone email')
-            .populate('departmentId')
-            .select('-imageData');
+            .populate('assignedOfficerId', 'name')
+            .populate('departmentId', 'departmentName description slaHours')
+            .select('-imageData -userId');
 
         if (!complaint) return res.status(404).json({ message: 'Ticket not found' });
 
         const obj = complaint.toObject();
+        const deptName = obj.departmentId?.departmentName || obj.category || null;
 
-        // Normalize phone to E.164 (+91XXXXXXXXXX) for WhatsApp compatibility
-        const formatPhone = (phone) => {
-            if (!phone) return null;
-            const digits = phone.replace(/[^0-9]/g, '');
-            if (digits.length === 10) return '+91' + digits;
-            if (digits.length === 12 && digits.startsWith('91')) return '+' + digits;
-            return phone; // already formatted
-        };
-
-        // Build officer contact block (3-tier fallback)
-        if (obj.assignedOfficerId && obj.assignedOfficerId.phone) {
-            // Case 1: Directly assigned officer has a phone
-            const phone = formatPhone(obj.assignedOfficerId.phone);
+        // Return only officer name and department (no phone, email, or WhatsApp details)
+        if (obj.assignedOfficerId && obj.assignedOfficerId.name) {
             obj.officer = {
                 name: obj.assignedOfficerId.name,
-                phone: phone,
-                whatsapp: phone
+                department: deptName
             };
         } else if (obj.departmentId) {
-            // Case 2: Look for any officer registered in this department
             const deptOfficer = await User.findOne({
                 role: 'Officer',
                 departmentId: obj.departmentId._id,
                 status: 'Active'
-            }).select('name phone');
+            }).select('name');
 
-            if (deptOfficer && deptOfficer.phone) {
-                const phone = formatPhone(deptOfficer.phone);
+            if (deptOfficer && deptOfficer.name) {
                 obj.officer = {
                     name: deptOfficer.name,
-                    phone: phone,
-                    whatsapp: phone
-                };
-            } else if (obj.departmentId.contactPhone) {
-                // Case 3: Department has a hardcoded contact phone
-                const phone = formatPhone(obj.departmentId.contactPhone);
-                obj.officer = {
-                    name: obj.departmentId.contactOfficer || 'Nodal Officer',
-                    phone: phone,
-                    whatsapp: formatPhone(obj.departmentId.contactWhatsApp) || phone
+                    department: deptName
                 };
             } else {
                 obj.officer = null;

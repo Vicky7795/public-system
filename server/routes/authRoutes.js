@@ -24,6 +24,39 @@ const sanitizeOfficer = (userDoc) => {
     return obj;
 };
 
+const safeEqualHex = (a, b) => {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length === 0 || a.length !== b.length) {
+        return false;
+    }
+    const bufA = Buffer.from(a, 'utf8');
+    const bufB = Buffer.from(b, 'utf8');
+    return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+};
+
+// In-Memory Rate Limiter (OTP, Forgot Password, Reset Password)
+const resetRateLimits = new Map();
+const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const RATE_MAX_ATTEMPTS = 5;
+
+const checkResetRateLimit = (key) => {
+    const now = Date.now();
+    if (resetRateLimits.size > 1000) {
+        for (const [k, entry] of resetRateLimits.entries()) {
+            if (entry.resetAt <= now) resetRateLimits.delete(k);
+        }
+    }
+    const entry = resetRateLimits.get(key);
+    if (!entry || entry.resetAt <= now) {
+        resetRateLimits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+        return true;
+    }
+    if (entry.count >= RATE_MAX_ATTEMPTS) {
+        return false;
+    }
+    entry.count += 1;
+    return true;
+};
+
 const verifyInviteCode = (candidate) => {
     const expected = process.env.OFFICER_INVITE_CODE;
     if (typeof expected !== 'string' || !expected.trim()) {
@@ -183,7 +216,6 @@ router.post('/officer-register', async (req, res) => {
 // Citizen Login
 router.post('/citizen/login', async (req, res) => {
     try {
-        console.log('[DEBUG] Citizen Login request received:', req.body);
         const { email, password } = req.body;
 
         const normalizedEmail = email.toLowerCase().trim();
@@ -211,7 +243,6 @@ router.post('/citizen/login', async (req, res) => {
 // Officer/Admin Login
 router.post('/officer/login', async (req, res) => {
     try {
-        console.log('[DEBUG] Officer Login request received:', req.body);
         const { email, password } = req.body;
 
         const normalizedEmail = email.toLowerCase().trim();
@@ -473,33 +504,41 @@ router.post('/notifications/read-all', auth, async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/send-otp', async (req, res) => {
     try {
-        const { email } = req.body;
-        if (!email) return res.status(400).json({ message: 'Email is required' });
+        const rawEmail = req.body?.email;
+        const normalizedEmail = typeof rawEmail === 'string' ? rawEmail.toLowerCase().trim() : '';
+        const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
 
-        const user = await User.findOne({ email: email.toLowerCase().trim() });
-
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
-            return res.status(404).json({ message: 'No Officer or Admin account found with this email.' });
+        if (!checkResetRateLimit(`otp-send:ip:${clientIp}`) || (normalizedEmail && !checkResetRateLimit(`otp-send:email:${normalizedEmail}`))) {
+            return res.status(429).json({ message: 'Too many OTP requests. Please try again later.' });
         }
 
-        // Generate 6-digit OTP
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+        if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
 
-        user.otp = otp;
-        user.otpExpiry = otpExpiry;
+        const genericResponse = { message: 'If this email is registered, a verification code has been sent.' };
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+            return res.json(genericResponse);
+        }
+
+        // Generate cryptographically secure 6-digit OTP; store only SHA-256 hash
+        const otp = crypto.randomInt(100000, 1000000).toString();
+        const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+        user.otp = otpHash;
+        user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
         user.otpAttempts = 0;
         await user.save();
 
-        // Send OTP via email if configured
-        let emailSent = false;
         if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
             try {
                 const transporter = createTransporter();
                 await transporter.sendMail({
                     from: `"Duty Desk Entry Portal" <${process.env.EMAIL_USER}>`,
                     to: user.email,
-                    subject: `Your OTP: ${otp} – Duty Desk Entry Portal`,
+                    subject: 'Password Reset Verification Code – Duty Desk Entry Portal',
                     html: `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                             <div style="background: #0D47A1; padding: 24px; text-align: center;">
@@ -513,24 +552,21 @@ router.post('/send-otp', async (req, res) => {
                                 <div style="text-align: center; margin: 24px 0;">
                                     <span style="font-size: 36px; font-weight: bold; letter-spacing: 12px; color: #0D47A1; background: #EFF6FF; padding: 16px 24px; border-radius: 8px; border: 2px dashed #93C5FD;">${otp}</span>
                                 </div>
-                                <p style="color: #94a3b8; font-size: 13px;">This OTP is valid for <strong>5 minutes</strong>. Do not share it with anyone.</p>
+                                <p style="color: #94a3b8; font-size: 13px;">This OTP is valid for <strong>10 minutes</strong> and can be used once. Do not share it with anyone.</p>
                             </div>
                         </div>
                     `
                 });
-                emailSent = true;
             } catch (emailErr) {
                 console.error('[OTP EMAIL ERROR]:', emailErr.message);
             }
+        } else {
+            console.error('[SEND OTP CONFIG ERROR]: EMAIL_USER or EMAIL_PASS is not configured.');
         }
 
-        res.json({
-            message: emailSent ? 'OTP sent to your registered email.' : 'OTP generated.',
-            demoOtp: otp  // shown on screen for demo – remove in production
-        });
-
+        return res.json(genericResponse);
     } catch (err) {
-        console.error('[SEND OTP ERROR]:', err);
+        console.error('[SEND OTP ERROR]:', err.message);
         res.status(500).json({ message: 'Failed to generate OTP. Please try again.' });
     }
 });
@@ -540,45 +576,67 @@ router.post('/send-otp', async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/verify-otp', async (req, res) => {
     try {
-        const { email, otp } = req.body;
-        if (!email || !otp) return res.status(400).json({ message: 'Email and OTP are required' });
+        const rawEmail = req.body?.email;
+        const rawOtp = req.body?.otp;
+        const normalizedEmail = typeof rawEmail === 'string' ? rawEmail.toLowerCase().trim() : '';
+        const otpInput = typeof rawOtp === 'string' || typeof rawOtp === 'number' ? String(rawOtp).trim() : '';
+        const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
 
-        const user = await User.findOne({ email: email.toLowerCase().trim() });
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
-            return res.status(404).json({ message: 'Account not found.' });
+        if (!checkResetRateLimit(`otp-verify:ip:${clientIp}`) || (normalizedEmail && !checkResetRateLimit(`otp-verify:email:${normalizedEmail}`))) {
+            return res.status(429).json({ message: 'Too many verification attempts. Please try again later.' });
         }
 
-        // Max 3 attempts
-        if (user.otpAttempts >= 3) {
-            user.otp = undefined; user.otpExpiry = undefined; user.otpAttempts = 0;
+        if (!normalizedEmail || !otpInput) {
+            return res.status(400).json({ message: 'Email and OTP are required' });
+        }
+
+        const user = await User.findOne({ email: normalizedEmail });
+        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+            return res.status(400).json({ message: 'Invalid or expired OTP.' });
+        }
+
+        const MAX_OTP_ATTEMPTS = 5;
+        if ((user.otpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+            user.otp = undefined;
+            user.otpExpiry = undefined;
+            user.otpAttempts = 0;
             await user.save();
             return res.status(429).json({ message: 'Too many attempts. Please request a new OTP.' });
         }
 
-        // Check expiry
         if (!user.otp || !user.otpExpiry || new Date() > user.otpExpiry) {
-            return res.status(400).json({ message: 'OTP has expired. Please request a new one.' });
+            return res.status(400).json({ message: 'OTP has expired or is invalid. Please request a new one.' });
         }
 
-        // Check match
-        if (user.otp !== otp.toString().trim()) {
+        const candidateOtpHash = crypto.createHash('sha256').update(otpInput).digest('hex');
+        if (!safeEqualHex(candidateOtpHash, user.otp)) {
             user.otpAttempts = (user.otpAttempts || 0) + 1;
+            const exhausted = user.otpAttempts >= MAX_OTP_ATTEMPTS;
+            if (exhausted) {
+                user.otp = undefined;
+                user.otpExpiry = undefined;
+            }
             await user.save();
-            const remaining = 3 - user.otpAttempts;
+            if (exhausted) {
+                return res.status(429).json({ message: 'Too many attempts. Please request a new OTP.' });
+            }
+            const remaining = MAX_OTP_ATTEMPTS - user.otpAttempts;
             return res.status(400).json({ message: `Incorrect OTP. ${remaining} attempt(s) remaining.` });
         }
 
-        // OTP valid — issue a short-lived reset token
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        user.resetToken = resetToken;
+        // OTP valid — single-use: invalidate OTP and store only hashed reset token
+        const rawResetToken = crypto.randomBytes(32).toString('hex');
+        const resetTokenHash = crypto.createHash('sha256').update(rawResetToken).digest('hex');
+        user.resetToken = resetTokenHash;
         user.resetTokenExpiry = new Date(Date.now() + 10 * 60 * 1000);
-        user.otp = undefined; user.otpExpiry = undefined; user.otpAttempts = 0;
+        user.otp = undefined;
+        user.otpExpiry = undefined;
+        user.otpAttempts = 0;
         await user.save();
 
-        res.json({ message: 'OTP verified successfully.', resetToken });
-
+        res.json({ message: 'OTP verified successfully.', resetToken: rawResetToken });
     } catch (err) {
-        console.error('[VERIFY OTP ERROR]:', err);
+        console.error('[VERIFY OTP ERROR]:', err.message);
         res.status(500).json({ message: 'Verification failed. Please try again.' });
     }
 });
@@ -588,29 +646,42 @@ router.post('/verify-otp', async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/forgot-password', async (req, res) => {
     try {
-        const { email } = req.body;
-        if (!email) return res.status(400).json({ message: 'Email is required' });
+        const rawEmail = req.body?.email;
+        const normalizedEmail = typeof rawEmail === 'string' ? rawEmail.toLowerCase().trim() : '';
+        const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
 
-        const user = await User.findOne({ email: email.toLowerCase().trim() });
-
-        // Security: always respond success to not reveal if email exists
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
-            return res.json({ message: 'If this email is registered, a reset link has been sent.' });
+        if (!checkResetRateLimit(`forgot:ip:${clientIp}`) || (normalizedEmail && !checkResetRateLimit(`forgot:email:${normalizedEmail}`))) {
+            return res.status(429).json({ message: 'Too many password reset requests. Please try again later.' });
         }
 
-        // Generate secure token
-        const token = crypto.randomBytes(32).toString('hex');
-        const expiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
+        if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ message: 'Please enter a valid email address.' });
+        }
 
-        user.resetToken = token;
-        user.resetTokenExpiry = expiry;
+        const configuredUrl = (process.env.FRONTEND_URL || process.env.CLIENT_URL || '').trim().replace(/\/+$/, '');
+        if (process.env.NODE_ENV === 'production' && !configuredUrl) {
+            console.error('[FORGOT PASSWORD CONFIG ERROR]: FRONTEND_URL or CLIENT_URL is not configured.');
+            return res.status(500).json({ message: 'Password reset service is not configured.' });
+        }
+        const clientUrl = configuredUrl || 'http://localhost:3000';
+
+        const genericResponse = { message: 'If this email is registered, a reset link has been sent.' };
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+            return res.json(genericResponse);
+        }
+
+        // Generate 32-byte random token; store only its SHA-256 hash
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+        user.resetToken = tokenHash;
+        user.resetTokenExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
         await user.save();
 
-        // Build reset URL
-        const clientUrl = (process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
-        const resetUrl = `${clientUrl}/officer/reset-password?token=${token}`;
+        const resetUrl = `${clientUrl}/officer/reset-password?token=${rawToken}`;
 
-        // Send email
         if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
             const transporter = createTransporter();
             await transporter.sendMail({
@@ -637,43 +708,15 @@ router.post('/forgot-password', async (req, res) => {
                 `
             });
         } else {
-            // Dev fallback: log the token to server console
-            console.log(`\n[DEV PASSWORD RESET]\nUser: ${user.email}\nReset URL: ${resetUrl}\n`);
+            console.error('[FORGOT PASSWORD CONFIG ERROR]: EMAIL_USER or EMAIL_PASS is not configured.');
         }
 
-        res.json({ message: 'If this email is registered, a reset link has been sent.' });
+        return res.json(genericResponse);
     } catch (err) {
-        console.error('[FORGOT PASSWORD ERROR]:', err);
+        console.error('[FORGOT PASSWORD ERROR]:', err.message);
         res.status(500).json({ message: 'Failed to send reset email. Please try again.' });
     }
 });
-
-// ─────────────────────────────────────────────
-// In-Memory Rate Limiter (Citizen Forgot / Reset Password)
-// ─────────────────────────────────────────────
-const resetRateLimits = new Map();
-const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const RATE_MAX_ATTEMPTS = 5;
-
-const checkResetRateLimit = (key) => {
-    const now = Date.now();
-    // Periodic cleanup of expired buckets
-    if (resetRateLimits.size > 1000) {
-        for (const [k, entry] of resetRateLimits.entries()) {
-            if (entry.resetAt <= now) resetRateLimits.delete(k);
-        }
-    }
-    const entry = resetRateLimits.get(key);
-    if (!entry || entry.resetAt <= now) {
-        resetRateLimits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
-        return true;
-    }
-    if (entry.count >= RATE_MAX_ATTEMPTS) {
-        return false;
-    }
-    entry.count += 1;
-    return true;
-};
 
 // ─────────────────────────────────────────────
 // Forgot Password – Citizen (Secure Token Link)
@@ -788,7 +831,7 @@ router.post('/citizen/forgot-password', async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/reset-password', async (req, res) => {
     try {
-        const { token, newPassword } = req.body;
+        const { token, newPassword } = req.body || {};
         const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
         const validTypes = typeof token === 'string' && typeof newPassword === 'string';
         const tokenHash = validTypes && token ? crypto.createHash('sha256').update(token).digest('hex') : '';
@@ -801,24 +844,32 @@ router.post('/reset-password', async (req, res) => {
         if (newPassword.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters' });
 
         const user = await User.findOne({
-            $or: [{ resetToken: tokenHash }, { resetToken: token }],
-            resetTokenExpiry: { $gt: new Date() } // not expired
+            resetToken: tokenHash,
+            resetTokenExpiry: { $gt: new Date() }
         });
 
-        if (!user) return res.status(400).json({ message: 'Reset link is invalid or has expired. Please request a new one.' });
+        if (!user || !safeEqualHex(tokenHash, user.resetToken)) {
+            return res.status(400).json({ message: 'Reset link is invalid or has expired. Please request a new one.' });
+        }
 
         if (user.googleId && !user.password) {
             user.resetToken = undefined;
             user.resetTokenExpiry = undefined;
+            user.otp = undefined;
+            user.otpExpiry = undefined;
+            user.otpAttempts = 0;
             await user.save();
             return res.status(400).json({ message: 'Use Sign in with Google' });
         }
 
-        // Hash and save new password
+        // Hash and save new password; invalidate token & OTP after single use
         const hashedPassword = await bcrypt.hash(newPassword, 12);
         user.password = hashedPassword;
         user.resetToken = undefined;
         user.resetTokenExpiry = undefined;
+        user.otp = undefined;
+        user.otpExpiry = undefined;
+        user.otpAttempts = 0;
         await user.save();
 
         res.json({ message: 'Password reset successfully. You can now login with your new password.' });
