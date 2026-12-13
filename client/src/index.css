@@ -5,17 +5,18 @@
 :root {
   /* Core Brand Palette (WCAG AA compliant) */
   --color-primary: #1E3A8A;
-  --color-primary-hover: #1D4ED8;
-  --color-primary-soft: #EFF6FF;
-  --color-secondary: #334155;
+  --color-primary-hover: #172E6E;
+  --color-primary-soft: #E0E7FF;
+  --color-secondary: #4B5563;
 
   /* Subtle Tricolor Accents */
-  --color-saffron: #EA580C;
-  --color-saffron-strip: #FF9933;
+  --color-saffron: #E8892B;
+  --color-saffron-strip: #E8892B;
   --color-saffron-soft: #FFF7ED;
-  --color-india-green: #15803D;
-  --color-india-green-strip: #138808;
-  --color-india-green-soft: #F0FDF4;
+  --color-stripe-middle: #D1D5DB;
+  --color-india-green: #2E8B57;
+  --color-india-green-strip: #2E8B57;
+  --color-india-green-soft: #DCFCE7;
 
   /* Semantic Status */
   --color-success: #15803D;
@@ -24,18 +25,18 @@
   --color-warning-soft: #FEF3C7;
   --color-danger: #B91C1C;
   --color-danger-soft: #FEE2E2;
-  --color-info: #1D4ED8;
-  --color-info-soft: #DBEAFE;
+  --color-info: #1E3A8A;
+  --color-info-soft: #E0E7FF;
 
   /* Neutrals & Surfaces */
   --color-bg: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-surface-muted: #F1F5F9;
-  --color-border: #E2E8F0;
+  --color-border: #E5E7EB;
   --color-border-strong: #CBD5E1;
-  --color-text: #0F172A;
-  --color-text-secondary: #334155;
-  --color-text-muted: #475569;
+  --color-text: #111827;
+  --color-text-secondary: #4B5563;
+  --color-text-muted: #6B7280;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif;
@@ -56,16 +57,16 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
-  /* Radius & Elevation (Flat 8-12px cards, minimal shadow) */
-  --radius-sm: 0.5rem;   /* 8px */
-  --radius-md: 0.625rem; /* 10px */
-  --radius-lg: 0.75rem;  /* 12px */
+  /* Radius & Elevation */
+  --radius-sm: 0.5rem;   /* 8px: inputs & buttons */
+  --radius-md: 0.625rem; /* 10px: feature cards */
+  --radius-lg: 0.75rem;  /* 12px: main card */
   --shadow-sm: none;
   --shadow-md: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 4px 12px -2px rgba(15, 23, 42, 0.06);
 
   font-family: var(--font-sans);
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -83,28 +84,93 @@ body {
   overflow-x: hidden;
   width: 100%;
   font-size: var(--text-base);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
-/* Accessible Focus Ring (WebView + Keyboard compatible) */
+/* Accessible Focus Ring (Keyboard only, WebView compatible) */
 *:focus-visible {
-  outline: 2px solid var(--color-primary-hover);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 /* Tricolor Accent Strip */
 .tricolor-bar {
-  height: 3px;
+  height: 4px;
   width: 100%;
   background: linear-gradient(
     90deg,
     var(--color-saffron-strip) 0%,
-    var(--color-saffron-strip) 33.33%,
-    #e2e8f0 33.33%,
-    #e2e8f0 66.66%,
-    var(--color-india-green-strip) 66.66%,
+    var(--color-saffron-strip) 33.333%,
+    var(--color-stripe-middle) 33.333%,
+    var(--color-stripe-middle) 66.666%,
+    var(--color-india-green-strip) 66.666%,
     var(--color-india-green-strip) 100%
   );
+}
+
+/* Clean Google GSI Wrapper (prevents stray rings, pale blue fills, and curved edge marks) */
+.google-btn-container {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: background-color 150ms ease;
+}
+
+.google-btn-container:hover {
+  background-color: #F9FAFB;
+}
+
+.google-btn-container:has(:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.google-btn-container iframe {
+  color-scheme: light;
+  background-color: #FFFFFF !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  max-width: 100% !important;
+}
+
+.google-btn-container [role="button"],
+.google-btn-container .nsm7Bb-HzV7m-LgbsSe {
+  border: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-radius: var(--radius-sm) !important;
+  height: 46px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  font-family: var(--font-sans) !important;
+  font-size: 15px !important;
+  color: var(--color-text) !important;
+}
+
+.google-btn-container .nsm7Bb-HzV7m-LgbsSe-MJoBVe {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.google-btn-container .nsm7Bb-HzV7m-LgbsSe-bN97Pc-sM5MNb {
+  justify-content: center !important;
+}
+
+.google-btn-container .nsm7Bb-HzV7m-LgbsSe-Bz112c {
+  width: 20px !important;
+  height: 20px !important;
 }
 
 /* Subtle Portal Card Surface */

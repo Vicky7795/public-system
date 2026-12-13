@@ -58,10 +58,10 @@ const BackButton = ({ to, fallbackPath, className = '' }) => {
         <button
             type="button"
             onClick={handleBack}
-            className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-700 hover:text-[#1E3A8A] bg-white border border-slate-200 rounded-xl hover:border-slate-300 shadow-sm active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2 transition-all group ${className}`}
+            className={`inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] sm:h-[36px] px-3 py-0 text-[14px] font-medium text-[#111827] hover:text-[#1E3A8A] bg-white border border-[#E5E7EB] rounded-[8px] hover:border-[#CBD5E1] hover:bg-[#F9FAFB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] focus-visible:outline-offset-2 transition-colors group shrink-0 ${className}`}
             aria-label={t('common.nav.back', 'Back')}
         >
-            <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform duration-200" aria-hidden="true" />
+            <ArrowLeft size={16} className="group-hover:-translate-x-0.5 transition-transform duration-200 shrink-0" aria-hidden="true" />
             <span>{t('common.nav.back', 'Back')}</span>
         </button>
     );

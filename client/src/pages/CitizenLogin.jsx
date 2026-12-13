@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
 import api from '../utils/api';
-import { Mail, Lock, ShieldCheck, Eye, EyeOff, CheckCircle2, Zap, LogIn } from 'lucide-react';
+import { ShieldCheck, Eye, EyeOff, CheckCircle2, Zap } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { Button, Input } from '../components/ui';
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -91,44 +91,40 @@ const CitizenLogin = () => {
         }
     };
 
-    const sidePanel = (
-        <div className="space-y-6 pr-2">
-            <div className="flex items-center gap-3">
-                <div className="p-2 bg-white rounded-xl border border-slate-200">
-                    <img src="/logo.png" alt={t('common.branding.government')} className="h-11 w-11 object-contain" />
-                </div>
-                <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">{t('common.branding.government')}</p>
-                    <h2 className="text-lg font-bold text-slate-900">{t('common.auth.branding.title')}</h2>
-                </div>
-            </div>
+    const headlineBlock = (
+        <div className="max-w-[460px] mx-auto lg:max-w-none lg:mx-0">
+            <p className="text-[12px] font-medium uppercase tracking-[1px] text-[#1E3A8A] mb-2 leading-[1.4]">
+                {t('common.auth.branding.portal_kicker', 'Citizen Grievance Portal')}
+            </p>
+            <h2 className="text-[22px] sm:text-[28px] font-semibold text-[#111827] leading-[1.25] mb-2">
+                {t('common.auth.branding.empowering_text')}
+            </h2>
+            <p className="text-[15px] text-[#4B5563] leading-[1.5] mb-0 lg:mb-4">
+                {t('common.auth.branding.unified_platform')}
+            </p>
+        </div>
+    );
 
-            <div className="space-y-2.5">
-                <h2 className="text-3xl font-extrabold text-slate-900 leading-tight">
-                    {t('common.auth.branding.empowering_text')}
-                </h2>
-                <p className="text-base text-slate-600 leading-relaxed">
-                    {t('common.auth.branding.unified_platform')}
-                </p>
-            </div>
-
-            <div className="space-y-3">
-                <FeatureRow
-                    icon={<ShieldCheck size={20} className="text-[#1E3A8A]" />}
-                    title={t('common.auth.branding.security_title')}
-                    desc={t('common.auth.branding.security_desc')}
-                />
-                <FeatureRow
-                    icon={<CheckCircle2 size={20} className="text-[#15803D]" />}
-                    title={t('common.auth.branding.tracking_title')}
-                    desc={t('common.auth.branding.tracking_desc')}
-                />
-                <FeatureRow
-                    icon={<Zap size={20} className="text-[#D97706]" />}
-                    title={t('common.auth.branding.resolution_title')}
-                    desc={t('common.auth.branding.resolution_desc')}
-                />
-            </div>
+    const featureCards = (
+        <div className="flex flex-col gap-[10px]">
+            <FeatureRow
+                icon={<ShieldCheck size={20} className="text-[#1E3A8A]" />}
+                iconBg="bg-[#E0E7FF]"
+                title={t('common.auth.branding.security_title')}
+                desc={t('common.auth.branding.security_desc')}
+            />
+            <FeatureRow
+                icon={<CheckCircle2 size={20} className="text-[#15803D]" />}
+                iconBg="bg-[#DCFCE7]"
+                title={t('common.auth.branding.tracking_title')}
+                desc={t('common.auth.branding.tracking_desc')}
+            />
+            <FeatureRow
+                icon={<Zap size={20} className="text-[#B45309]" />}
+                iconBg="bg-[#FEF3C7]"
+                title={t('common.auth.branding.resolution_title')}
+                desc={t('common.auth.branding.resolution_desc')}
+            />
         </div>
     );
 
@@ -136,26 +132,26 @@ const CitizenLogin = () => {
         <AuthLayout
             title={t('common.auth.citizen_login')}
             subtitle={t('common.auth.access_securely')}
-            sidePanel={sidePanel}
+            headlineBlock={headlineBlock}
+            featureCards={featureCards}
         >
             {error && (
                 <div
                     role="alert"
-                    className="bg-red-50 border border-red-200 text-red-800 p-3.5 mb-5 rounded-xl flex items-start gap-2.5 text-sm font-medium animate-shake"
+                    className="bg-[#FEE2E2] border border-[#B91C1C]/30 text-[#B91C1C] p-3 mb-4 rounded-[8px] flex items-start gap-2 text-[13px] font-medium animate-shake leading-[1.4]"
                 >
-                    <ShieldCheck size={18} className="shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
+                    <ShieldCheck size={18} className="shrink-0 mt-0.5 text-[#B91C1C]" aria-hidden="true" />
                     <span>{error}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
                 <Input
-                    label={t('common.auth.email_label')}
+                    label={t('common.auth.email_label', 'Email')}
                     type="email"
                     required
                     autoComplete="username"
-                    icon={<Mail size={18} />}
-                    placeholder={t('common.auth.email_placeholder')}
+                    placeholder={t('common.auth.email_addr_placeholder', 'name@example.com')}
                     value={formData.email}
                     error={fieldErrors.email}
                     onChange={(e) => {
@@ -165,11 +161,10 @@ const CitizenLogin = () => {
                 />
 
                 <Input
-                    label={t('common.auth.password_label')}
+                    label={t('common.auth.password_label', 'Password')}
                     type={showPassword ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
-                    icon={<Lock size={18} />}
                     placeholder={t('common.auth.password_placeholder')}
                     value={formData.password}
                     error={fieldErrors.password}
@@ -180,7 +175,7 @@ const CitizenLogin = () => {
                     labelAction={
                         <Link
                             to="/citizen/forgot-password"
-                            className="text-xs font-semibold text-[#1D4ED8] hover:underline py-1"
+                            className="text-[13px] font-medium text-[#1E3A8A] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0 -my-2 sm:my-0 py-1 rounded-[4px]"
                         >
                             {t('common.auth.forgot_password')}
                         </Link>
@@ -190,54 +185,51 @@ const CitizenLogin = () => {
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={showPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                            className="h-[44px] w-[44px] flex items-center justify-center text-[#4B5563] hover:text-[#111827] rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] focus-visible:outline-offset-2"
                         >
-                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                         </button>
                     }
                 />
 
-                <Button
-                    type="submit"
-                    loading={loading}
-                    icon={<LogIn size={18} />}
-                    className="w-full"
-                    size="lg"
-                >
-                    {t('common.auth.login_btn_short', 'Log in')}
-                </Button>
+                <div className="pt-1">
+                    <Button
+                        type="submit"
+                        loading={loading}
+                        className="w-full"
+                        size="lg"
+                    >
+                        {loading
+                            ? t('common.auth.logging_in_btn', 'Logging in...')
+                            : t('common.auth.login_btn_short', 'Log in')}
+                    </Button>
+                </div>
 
                 {googleClientId && (
                     <>
-                        <div className="relative py-2">
-                            <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-slate-200" />
-                            </div>
-                            <div className="relative flex justify-center text-xs font-medium text-slate-500">
-                                <span className="bg-white px-3">{t('common.auth.or_divider', 'or')}</span>
-                            </div>
+                        <div className="flex items-center gap-3 my-[14px]">
+                            <div className="flex-1 h-px bg-[#E5E7EB]" />
+                            <span className="text-[13px] text-[#6B7280] leading-none">
+                                {t('common.auth.or_divider', 'or')}
+                            </span>
+                            <div className="flex-1 h-px bg-[#E5E7EB]" />
                         </div>
 
-                        <div className="flex justify-center w-full overflow-hidden">
-                            <GoogleLogin
-                                onSuccess={handleGoogleSuccess}
-                                onError={() => setError(t('common.auth.google_failed'))}
-                                theme="outline"
-                                shape="pill"
-                                text="continue_with"
-                                width="280"
-                            />
-                        </div>
+                        <GoogleAuthButton
+                            onSuccess={handleGoogleSuccess}
+                            onError={() => setError(t('common.auth.google_failed'))}
+                            text="continue_with"
+                        />
                     </>
                 )}
             </form>
 
-            <div className="mt-6 pt-5 border-t border-slate-200 text-center">
-                <p className="text-xs text-slate-600">
+            <div className="mt-4 text-center">
+                <p className="text-[14px] text-[#4B5563] leading-[1.45]">
                     {t('common.auth.new_here', 'New here?')}{' '}
                     <Link
                         to="/citizen/register"
-                        className="font-bold text-[#1D4ED8] hover:text-[#1E3A8A] hover:underline inline-flex items-center min-h-[36px]"
+                        className="font-medium text-[#1E3A8A] hover:underline inline-flex items-center min-h-[44px] sm:min-h-[24px] py-1 rounded-[4px]"
                     >
                         {t('common.auth.create_account_link')}
                     </Link>
@@ -247,14 +239,14 @@ const CitizenLogin = () => {
     );
 };
 
-const FeatureRow = ({ icon, title, desc }) => (
-    <div className="flex items-start gap-3.5 bg-white p-4 rounded-xl border border-slate-200">
-        <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0" aria-hidden="true">
+const FeatureRow = ({ icon, iconBg, title, desc }) => (
+    <div className="flex items-center gap-3 bg-white p-3 rounded-[10px] border border-[#E5E7EB]">
+        <div className={`w-9 h-9 rounded-[10px] ${iconBg} flex items-center justify-center shrink-0`} aria-hidden="true">
             {icon}
         </div>
-        <div>
-            <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{desc}</p>
+        <div className="min-w-0">
+            <h3 className="text-[14px] font-medium text-[#111827] leading-[1.4]">{title}</h3>
+            <p className="text-[13px] text-[#4B5563] leading-[1.45]">{desc}</p>
         </div>
     </div>
 );

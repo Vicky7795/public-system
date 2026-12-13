@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Mail, CheckCircle2, AlertCircle, Send } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input } from '../components/ui';
 
@@ -57,34 +57,33 @@ const CitizenForgotPassword = () => {
             subtitle={t('common.auth.forgot_email_subtitle', 'Enter your registered email address to receive a password reset link.')}
             backTo="/citizen/login"
             fallbackPath="/citizen/login"
-            maxWidth="max-w-md"
+            maxWidth="max-w-[460px]"
         >
             {status.message && (
                 <div
                     role="alert"
-                    className={`p-3.5 rounded-xl mb-5 flex items-start gap-2.5 border text-sm font-medium ${
+                    className={`p-3 rounded-[8px] mb-4 flex items-start gap-2 border text-[13px] font-medium leading-[1.4] ${
                         status.type === 'success'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            : 'bg-red-50 text-red-800 border-red-200 animate-shake'
+                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#15803D]/30'
+                            : 'bg-[#FEE2E2] text-[#B91C1C] border-[#B91C1C]/30 animate-shake'
                     }`}
                 >
                     {status.type === 'success' ? (
-                        <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
+                        <CheckCircle2 size={18} className="shrink-0 mt-0.5 text-[#15803D]" aria-hidden="true" />
                     ) : (
-                        <AlertCircle size={18} className="shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
+                        <AlertCircle size={18} className="shrink-0 mt-0.5 text-[#B91C1C]" aria-hidden="true" />
                     )}
                     <span>{status.message}</span>
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
                 <Input
                     label={t('common.auth.email_label', 'Email')}
                     type="email"
                     required
                     autoComplete="email"
-                    icon={<Mail size={18} />}
-                    placeholder={t('common.auth.email_placeholder')}
+                    placeholder={t('common.auth.email_addr_placeholder', 'name@example.com')}
                     value={email}
                     error={fieldError}
                     onChange={(e) => {
@@ -93,25 +92,26 @@ const CitizenForgotPassword = () => {
                     }}
                 />
 
-                <Button
-                    type="submit"
-                    loading={loading}
-                    icon={<Send size={16} />}
-                    className="w-full"
-                    size="lg"
-                >
-                    {t('common.auth.send_reset_link_btn', 'Send Reset Link')}
-                </Button>
+                <div className="pt-1">
+                    <Button
+                        type="submit"
+                        loading={loading}
+                        className="w-full"
+                        size="lg"
+                    >
+                        {t('common.auth.send_reset_link_btn', 'Send Reset Link')}
+                    </Button>
+                </div>
             </form>
 
-            <p className="mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-center">
+            <p className="mt-4 text-[12px] text-[#4B5563] bg-[#F8FAFC] border border-[#E5E7EB] rounded-[8px] px-3 py-2.5 text-center leading-[1.45]">
                 {t('common.auth.google_signin_hint', 'Signed up with Google? Use Sign in with Google on the login page.')}
             </p>
 
-            <div className="mt-5 pt-4 border-t border-slate-200 text-center">
+            <div className="mt-4 text-center">
                 <Link
                     to="/citizen/login"
-                    className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-semibold text-[#1D4ED8] hover:underline"
+                    className="inline-flex items-center justify-center min-h-[44px] px-3 text-[14px] font-medium text-[#1E3A8A] hover:underline rounded-[8px]"
                 >
                     {t('common.auth.return_login')}
                 </Link>

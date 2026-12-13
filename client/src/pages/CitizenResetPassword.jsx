@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../utils/api';
-import { Lock, Eye, EyeOff, CheckCircle2, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import { Button, Input } from '../components/ui';
 
@@ -10,7 +10,8 @@ const getStrength = (pwd) => {
     if (!pwd) return 0;
     let score = 0;
     if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd) && /[0-9]/.test(pwd)) score++;
+    if (/[0-9]/.test(pwd)) score++;
+    if (/[A-Z]/.test(pwd)) score++;
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
     return score;
 };
@@ -20,6 +21,7 @@ const CitizenResetPassword = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const token = searchParams.get('token');
+    const passwordHintId = useId();
 
     const [form, setForm] = useState({ newPassword: '', confirmPassword: '' });
     const [showPassword, setShowPassword] = useState(false);
@@ -31,13 +33,6 @@ const CitizenResetPassword = () => {
     );
 
     const strength = getStrength(form.newPassword);
-    const strengthColors = ['bg-slate-200', 'bg-red-500', 'bg-amber-500', 'bg-emerald-600'];
-    const strengthLabels = [
-        t('common.auth.strength_levels.too_weak'),
-        t('common.auth.strength_levels.weak'),
-        t('common.auth.strength_levels.medium'),
-        t('common.auth.strength_levels.strong'),
-    ];
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -48,7 +43,7 @@ const CitizenResetPassword = () => {
             return setError(t('common.validation.password_min', 'Password must be at least 6 characters.'));
         }
         if (form.newPassword !== form.confirmPassword) {
-            return setError(t('common.auth.passwords_mismatch'));
+            return setError(t('common.auth.passwords_dont_match', "Passwords don't match."));
         }
 
         setLoading(true);
@@ -64,7 +59,7 @@ const CitizenResetPassword = () => {
         }
     };
 
-    const mismatch = form.confirmPassword && form.newPassword !== form.confirmPassword;
+    const mismatch = Boolean(form.confirmPassword && form.newPassword !== form.confirmPassword);
 
     return (
         <AuthLayout
@@ -72,91 +67,89 @@ const CitizenResetPassword = () => {
             subtitle={t('common.auth.set_new_password_subtitle', 'Choose a new password for your Citizen account.')}
             backTo="/citizen/login"
             fallbackPath="/citizen/login"
-            maxWidth="max-w-md"
+            maxWidth="max-w-[460px]"
         >
             {!success ? (
                 <>
                     {error && (
-                        <div role="alert" className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-start gap-2.5 rounded-xl animate-shake">
-                            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
+                        <div role="alert" className="mb-4 p-3 bg-[#FEE2E2] border border-[#B91C1C]/30 text-[#B91C1C] text-[13px] font-medium flex items-start gap-2 rounded-[8px] animate-shake leading-[1.4]">
+                            <AlertCircle className="h-[18px] w-[18px] shrink-0 mt-0.5 text-[#B91C1C]" aria-hidden="true" />
                             <span>{error}</span>
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-3">
                         <div>
                             <Input
                                 label={t('common.auth.new_password')}
                                 type={showPassword ? 'text' : 'password'}
                                 required
                                 autoComplete="new-password"
-                                icon={<Lock size={18} />}
                                 placeholder={t('common.auth.password_placeholder')}
                                 value={form.newPassword}
+                                aria-describedby={passwordHintId}
                                 onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
                                 rightElement={
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword((prev) => !prev)}
                                         aria-label={showPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                                        className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                                        className="h-[44px] w-[44px] flex items-center justify-center text-[#4B5563] hover:text-[#111827] rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] focus-visible:outline-offset-2"
                                     >
-                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                        {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                                     </button>
                                 }
                             />
-                            {form.newPassword && (
-                                <div className="mt-2 space-y-1">
-                                    <div className="flex justify-between items-center text-xs">
-                                        <span className="text-slate-500 font-medium">{t('common.auth.strength')}</span>
-                                        <span className={`font-semibold ${strength === 3 ? 'text-emerald-700' : 'text-slate-600'}`}>
-                                            {strengthLabels[strength]}
-                                        </span>
-                                    </div>
-                                    <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-1">
-                                        {[1, 2, 3].map((step) => (
-                                            <div
-                                                key={step}
-                                                className={`h-full flex-1 transition-all ${step <= strength ? strengthColors[strength] : 'bg-transparent'}`}
-                                            />
-                                        ))}
-                                    </div>
+                            <div className="mt-2">
+                                <div className="flex gap-1" aria-hidden="true">
+                                    {[1, 2, 3, 4].map((step) => (
+                                        <div
+                                            key={step}
+                                            className={`flex-1 h-[4px] rounded-[2px] transition-colors ${
+                                                step <= strength ? 'bg-[#2E8B57]' : 'bg-[#CBD5E1]'
+                                            }`}
+                                        />
+                                    ))}
                                 </div>
-                            )}
+                                <p id={passwordHintId} className="text-[12px] text-[#4B5563] mt-1 leading-[1.4]">
+                                    {t('common.auth.password_hint', 'At least 8 characters, with a number.')}
+                                </p>
+                            </div>
                         </div>
 
                         <Input
-                            label={t('common.auth.confirm_password')}
+                            label={t('common.auth.confirm_password_short', 'Confirm password')}
                             type={showConfirmPassword ? 'text' : 'password'}
                             required
                             autoComplete="new-password"
-                            icon={<Lock size={18} />}
                             placeholder={t('common.auth.password_placeholder')}
                             value={form.confirmPassword}
-                            error={mismatch ? t('common.auth.passwords_mismatch') : ''}
+                            error={mismatch ? t('common.auth.passwords_dont_match', "Passwords don't match.") : ''}
                             onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
                             rightElement={
                                 <button
                                     type="button"
                                     onClick={() => setShowConfirmPassword((prev) => !prev)}
                                     aria-label={showConfirmPassword ? t('common.actions.hide_password', 'Hide password') : t('common.actions.show_password', 'Show password')}
-                                    className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg"
+                                    className="h-[44px] w-[44px] flex items-center justify-center text-[#4B5563] hover:text-[#111827] rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A8A] focus-visible:outline-offset-2"
                                 >
-                                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    {showConfirmPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                                 </button>
                             }
                         />
 
-                        <Button type="submit" loading={loading} disabled={!token} className="w-full" size="lg">
-                            {t('common.auth.update_password_btn')}
-                        </Button>
+                        <div className="pt-1">
+                            <Button type="submit" loading={loading} disabled={!token} className="w-full" size="lg">
+                                {t('common.auth.update_password_btn')}
+                            </Button>
+                        </div>
                     </form>
 
                     {!token && (
-                        <div className="mt-4 text-center">
+                        <div className="mt-3 text-center">
                             <Link
                                 to="/citizen/forgot-password"
-                                className="inline-flex items-center justify-center min-h-[40px] text-xs font-semibold text-[#1D4ED8] hover:underline"
+                                className="inline-flex items-center justify-center min-h-[44px] px-3 text-[13px] font-medium text-[#1E3A8A] hover:underline rounded-[8px]"
                             >
                                 {t('common.auth.reset_link_expired_action', 'Request New Reset Link')}
                             </Link>
@@ -165,27 +158,26 @@ const CitizenResetPassword = () => {
                 </>
             ) : (
                 <div className="text-center py-4 space-y-4">
-                    <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
-                        <CheckCircle2 className="text-emerald-700" size={32} aria-hidden="true" />
+                    <div className="w-14 h-14 bg-[#DCFCE7] rounded-full flex items-center justify-center mx-auto border border-[#15803D]/25">
+                        <CheckCircle2 className="text-[#15803D]" size={28} aria-hidden="true" />
                     </div>
-                    <p className="text-sm text-slate-700 font-medium leading-relaxed">
+                    <p className="text-[14px] text-[#111827] font-medium leading-[1.45]">
                         {t('common.auth.reset_success')}
                     </p>
                     <Link
                         to="/citizen/login"
-                        className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-xl bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1D4ED8] transition-colors"
+                        className="inline-flex items-center justify-center min-h-[48px] w-full px-5 rounded-[8px] bg-[#1E3A8A] text-white font-medium text-[16px] hover:bg-[#172E6E] transition-colors"
                     >
                         {t('common.auth.return_login')}
                     </Link>
                 </div>
             )}
 
-            <div className="mt-6 pt-4 border-t border-slate-200 text-center">
+            <div className="mt-4 text-center">
                 <Link
                     to="/citizen/login"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 text-sm font-semibold text-slate-700 hover:text-[#1E3A8A]"
+                    className="inline-flex items-center justify-center min-h-[44px] px-3 text-[14px] font-medium text-[#1E3A8A] hover:underline rounded-[8px]"
                 >
-                    <ArrowLeft size={16} aria-hidden="true" />
                     {t('common.auth.return_login')}
                 </Link>
             </div>

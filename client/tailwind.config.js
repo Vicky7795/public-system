@@ -23,6 +23,7 @@ export default {
                 govBlue: {
                     light: '#2563EB',
                     DEFAULT: '#1E3A8A',
+                    hover: '#172E6E',
                     dark: '#172554',
                 },
                 primary: {
@@ -34,6 +35,7 @@ export default {
                     DEFAULT: 'var(--color-saffron)',
                     soft: 'var(--color-saffron-soft)',
                 },
+                stripeMiddle: 'var(--color-stripe-middle)',
                 indiaGreen: {
                     DEFAULT: 'var(--color-india-green)',
                     soft: 'var(--color-india-green-soft)',
