@@ -33,6 +33,13 @@ const safeEqualHex = (a, b) => {
     return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 };
 
+const isAuthorizedAdminUser = (user) => {
+    if (!user || user.role !== 'Admin') return true;
+    const allowedAdminEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.toLowerCase().trim() : '';
+    if (!allowedAdminEmail) return true;
+    return user.email === allowedAdminEmail;
+};
+
 // In-Memory Rate Limiter (OTP, Forgot Password, Reset Password)
 const resetRateLimits = new Map();
 const RATE_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -254,6 +261,10 @@ router.post('/officer/login', async (req, res) => {
         
         if (user.role !== 'Officer' && user.role !== 'Admin') {
             return res.status(403).json({ message: 'Access Denied: Please use the Citizen portal.' });
+        }
+
+        if (!isAuthorizedAdminUser(user)) {
+            return res.status(403).json({ message: 'Access Denied: This admin account is not authorized.' });
         }
 
         const isMatch = bcrypt.compareSync(password, user.password);
@@ -519,7 +530,7 @@ router.post('/send-otp', async (req, res) => {
         const genericResponse = { message: 'If this email is registered, a verification code has been sent.' };
         const user = await User.findOne({ email: normalizedEmail });
 
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+        if (!user || !['Officer', 'Admin'].includes(user.role) || !isAuthorizedAdminUser(user)) {
             return res.json(genericResponse);
         }
 
@@ -591,7 +602,7 @@ router.post('/verify-otp', async (req, res) => {
         }
 
         const user = await User.findOne({ email: normalizedEmail });
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+        if (!user || !['Officer', 'Admin'].includes(user.role) || !isAuthorizedAdminUser(user)) {
             return res.status(400).json({ message: 'Invalid or expired OTP.' });
         }
 
@@ -668,7 +679,7 @@ router.post('/forgot-password', async (req, res) => {
         const genericResponse = { message: 'If this email is registered, a reset link has been sent.' };
         const user = await User.findOne({ email: normalizedEmail });
 
-        if (!user || !['Officer', 'Admin'].includes(user.role)) {
+        if (!user || !['Officer', 'Admin'].includes(user.role) || !isAuthorizedAdminUser(user)) {
             return res.json(genericResponse);
         }
 
@@ -848,7 +859,7 @@ router.post('/reset-password', async (req, res) => {
             resetTokenExpiry: { $gt: new Date() }
         });
 
-        if (!user || !safeEqualHex(tokenHash, user.resetToken)) {
+        if (!user || !safeEqualHex(tokenHash, user.resetToken) || !isAuthorizedAdminUser(user)) {
             return res.status(400).json({ message: 'Reset link is invalid or has expired. Please request a new one.' });
         }
 
